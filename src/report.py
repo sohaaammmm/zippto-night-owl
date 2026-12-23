@@ -82,7 +82,8 @@ T_se = table(pd.DataFrame([(r.driver, f"{r.worse_value}: {rs(r.margin_worse, 2)}
 T_bcx = table(pd.DataFrame([(r.city, f"{r.orders_lift:+.1f}% ({r.orders_lo:+.1f} to {r.orders_hi:+.1f})", f"{r.margin_lift:+.1f}% ({r.margin_lo:+.1f} to {r.margin_hi:+.1f})") for r in BC.itertuples()], columns=["City", "Night orders per user (95% CI)", "Night margin per user (95% CI)"]))
 CSS = """@page{size:A4;margin:17mm 18mm}body{font:10.5pt/1.45 Inter,'DejaVu Sans',sans-serif;color:#222}h1{font-size:19pt;line-height:1.2;margin:0 0 4pt}
 h2{font-size:13pt;margin:15pt 0 4pt;break-after:avoid}p,ul,ol{margin:4pt 0 7pt}li{margin-bottom:3pt}table{border-collapse:collapse;width:100%;font-size:9pt;margin:6pt 0 9pt;break-inside:avoid}
-th{text-align:left;border-bottom:1.2pt solid #333;padding:3pt 5pt}td{border-bottom:.5pt solid #ddd;padding:3pt 5pt;vertical-align:top}img{width:100%;break-inside:avoid}.s{color:#666;font-size:9pt}"""
+th{text-align:left;border-bottom:1.2pt solid #333;padding:3pt 5pt}td{border-bottom:.5pt solid #ddd;padding:3pt 5pt;vertical-align:top}img{width:100%;break-inside:avoid}.s{color:#666;font-size:9pt}
+.shot{display:inline-block;vertical-align:top;width:38mm;margin:2mm 9mm 0}.shot img{display:block;border:.5pt solid #ccc;border-radius:2.5mm}.shot p{font-size:8.5pt;line-height:1.3;margin:1.5mm 0 0;height:14mm}"""
 MEMO = f"""<h1>Night Owl: end free delivery, keep two cities</h1><p class="s">To: CFO, Zippto. Period: 28 Sep to 22 Nov 2026 (8 weeks, delivered orders).</p>
 <p><b>Decision.</b> Stop free night delivery now. Keep nights in Bengaluru and Mumbai with the ₹25 fee, and pause Gurugram and Hyderabad. Then test three night stores per city instead of four.</p>
 <p>You are right that nights burn cash: {rs(-P['actual'])} lost in 8 weeks. Growth is right that night customers come back, though they do not order more by day. The loss comes from fixed store cost and the fee waiver, and both can be fixed.</p>
@@ -127,6 +128,13 @@ REPORT = f"""<h1>Zippto Night Owl: are late-night orders making or losing money?
 <p><b>Where it was wrong.</b> Its first duplicate check compared whole rows and found 1,133. Counting repeated <code>order_id</code> values gave 3,702. Its first refund join also matched none of the 10,005 refunds, because refund ids end in “-R”. The brief says they are linked by <code>order_id</code>, and the AI took that literally. A count of unmatched rows exposed it.</p>
 <p><b>How the work is checked.</b> The scripts stop if row counts do not reconcile from 340,249 to 316,981, if a refund has no parent order, if a city disagrees with its store, or if a night order appears before launch. A separate pandas script recalculates all 12 answers and fails if any differs from the SQL.</p>
 <p><b>Where AI was not used.</b> The numbers come from SQL and Python, never from a model's reply.</p>"""
+SHOTS = [("home", "<b>Home.</b> Margin by hour, with filters and what stands out"), ("cities", "<b>Cities.</b> Ranked by margin; tap one for its stores"), ("ask", "<b>Ask.</b> Type, speak or tap a question"),
+         ("plan", "<b>Plan.</b> Open or pause stores; this is the recommended plan"), ("test", "<b>Free delivery test.</b> Results by week, in dark mode"), ("weeks", "<b>Margin by week.</b> Tap a week for details, or add new data")]
+APP = """<h2>8. Android app</h2>
+<p>Night Owl is a small Android app that puts the same analysis on a phone. It carries all 316,981 cleaned orders and does every calculation on the phone, so filters give exact answers offline. It has no internet permission. Voice questions use the phone's own speech service.</p>
+<p>Beyond the screens below, it can compare two groups of orders, explain the project in short answers, read answers aloud, share them, and clean and add a new CSV of orders.</p>
+<p class="s">Screens from the working app on an Android 14 emulator. It has not been tested on a physical phone. Claude helped test it and correct its wording. Source: <code>android/</code> in the repo.</p><div>""" + "".join(
+    f'<div class="shot"><img src="data:image/jpeg;base64,{base64.b64encode(open(f"docs/app/{n}.jpg", "rb").read()).decode()}"><p>{t}</p></div>' for n, t in SHOTS) + "</div>"
 A = con.sql
 one = lambda s: ", ".join(f"{a} {b}" if b is not None else str(a) for a, b in A(s).fetchall())
 ps = lambda expr, pre="", suf="%": "; ".join(f"{p} {pre}{v:,.2f}{suf}" for p, v in A(f"SELECT if(is_night,'night','day'), {expr} FROM order_margin WHERE since_launch GROUP BY 1 ORDER BY 1 DESC").fetchall())
@@ -139,5 +147,6 @@ ans = [("Delivered orders after cleaning", "316,981" if A("SELECT count(*) FROM 
  ("Night repeat rate", f"{rep:.2f}%"), ("Refund rate", ps("100*sum(refund_gmv)/sum(gmv)")), ("Duplicate rows removed", f"{DQ.rows_affected[2]:,}"),
  ("Raw rows in UTC", f"{DQ.rows_affected[1]:,}"), ("Night orders per assigned user", f"free {nom.free:.4f}; control {nom.control:.4f}; lift {nom.lift_pct:+.2f}%")]
 REPORT = REPORT.replace("{ANS}", table(pd.DataFrame([(i + 1, *a) for i, a in enumerate(ans)], columns=["#", "Question", "Answer"])))
-for name, body in (("report", REPORT + '<div style="break-before:page"></div>' + MEMO), ("cfo_memo", MEMO)):
+BREAK = '<div style="break-before:page"></div>'
+for name, body in (("report", REPORT + BREAK + APP + BREAK + MEMO), ("cfo_memo", MEMO)):
     HTML(string=f"<meta charset=utf-8><style>{CSS}</style>{body}").write_pdf(f"docs/{name}.pdf")

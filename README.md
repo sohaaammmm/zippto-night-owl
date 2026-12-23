@@ -20,6 +20,7 @@ Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 
 | Dashboard | | Explore |
 | CFO memo | Last page and `docs/cfo_memo.pdf` | Decision |
 | AI judgment | Section 7 | |
+| Android app, with screenshots | Section 8 | |
 | Bonus | Section 6 | Habit and forecast, Planner, Ask the data |
 
 ## Run it
