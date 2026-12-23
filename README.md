@@ -45,6 +45,7 @@ The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both co
 | `sql/03_questions.sql` | The 12 questions |
 | `src/` | Runs the SQL, the statistics and the report |
 | `app.py` | Dashboard |
+| `ui.py` | Dashboard colours, styles and drawings |
 
 "Ask the data" has ready-made questions and accepts SELECT queries. For plain-English questions, add an OpenAI-compatible endpoint to Streamlit secrets:
 

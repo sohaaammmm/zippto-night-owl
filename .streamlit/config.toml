@@ -1,6 +1,17 @@
 [theme]
-base = "light"
-primaryColor = "#5b3fb8"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f3f2f8"
-textColor = "#1a1536"
+base = "dark"
+primaryColor = "#2fc8d6"
+backgroundColor = "#101113"
+secondaryBackgroundColor = "#17191c"
+textColor = "#e6e9ed"
+borderColor = "#2a2d32"
+linkColor = "#2fc8d6"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap, monospace"
+headingFontSizes = ["2.1rem", "1.45rem", "1.2rem"]
+headingFontWeights = [300, 400, 400]
+metricValueFontSize = "1.7rem"
+metricValueFontWeight = 300
+baseRadius = "2px"
+dataframeBorderColor = "#2a2d32"
+dataframeHeaderBackgroundColor = "#17191c"

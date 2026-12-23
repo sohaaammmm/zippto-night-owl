@@ -5,9 +5,11 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+import ui
+from ui import NIGHT, DAY, BAD, GOOD, GREY
 
 st.set_page_config("Zippto Night Owl", "🌙", layout="wide")
-NIGHT, DAY, BAD, GOOD, GREY = "#5b3fb8", "#f47230", "#b3263a", "#14724a", "#8f8aa8"
+st.html(ui.CSS); st.logo(ui.LOGO, size="large")
 PAIR = {"Night": NIGHT, "Day": DAY}
 
 
@@ -32,7 +34,7 @@ pct = lambda v, d=1: ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.{d}
 
 
 def show(fig, h=340):
-    fig.update_layout(margin=dict(l=0, r=10, t=48, b=0), height=h, legend_title=None, legend=dict(orientation="h", y=1.02, x=1, xanchor="right", yanchor="bottom"), title_font_size=16)
+    fig.update_layout(margin=dict(l=16, r=18, t=54, b=14), height=h, legend_title=None, legend=dict(orientation="h", y=1.02, x=1, xanchor="right", yanchor="bottom"), title_font=dict(size=16, weight=400), title_x=.015, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
@@ -43,25 +45,34 @@ def table(df, **cfg):
 def decision():
     st.title("End free night delivery. Keep Bengaluru and Mumbai. Pause the rest.")
     st.write("Zippto delivered from midnight to 4 AM for 8 weeks and lost money on it. The cause is fixed store cost spread over too few orders, made worse by waiving the delivery fee.")
-    for c, (l, v, h) in zip(st.columns(4), [("Margin per night order", "−₹21.52", "Each day order earns ₹97.17"), ("Night loss, 8 weeks", f"₹{-R['policy']['actual']/1e5:.2f}L", "₹6.32 lakh, after ₹20.61 lakh of night store cost"),
-            ("Orders per store-night", "33", f"Break-even is {R['policy']['breakeven_now']:.0f}"), ("Free delivery effect", "−31.0%", "Night margin per user, against control")]):
-        c.metric(l, v, border=True); c.caption(h)
-    a, b = st.columns(2)
-    with a:
-        d = q("SELECT city, avg(margin) m FROM orders WHERE is_night AND since_launch GROUP BY 1 ORDER BY 2 DESC")
-        fig = px.bar(d, x="m", y="city", orientation="h", text=d.m.map(lambda v: rs(v, 2)), title="Every city loses, two of them badly", labels={"m": "Margin per night order, ₹", "city": ""})
-        fig.update_traces(marker_color=BAD, cliponaxis=False, textposition="outside", textangle=0); fig.update_xaxes(range=[-75, 2]); show(fig, 300)
-    with b:
-        w = out("weekly_lift")
-        fig = px.bar(w, x="week_no", y="lift_pct", title="Free delivery's lift faded to zero", labels={"week_no": "Week", "lift_pct": "Extra night orders, %"})
-        fig.update_traces(marker_color=NIGHT); fig.add_hline(X["break_even_lift_pct"], line_dash="dash", line_color=BAD, annotation_text=f"{X['break_even_lift_pct']:.0f}% needed to pay for itself", annotation_position="top right")
-        fig.update_yaxes(range=[-5, 78]); show(fig, 300)
-    c = out("city_scenarios").set_index("city"); two = c.loc[["Bengaluru", "Mumbai"]]
-    st.subheader("What each option is worth over 8 weeks")
-    table(pd.DataFrame([("Carry on as today", lakh(R["policy"]["actual"])), ("Charge the ₹25 fee, all four cities", lakh(R["policy"]["fee_for_all"])),
-        ("Charge the fee, Bengaluru and Mumbai only (recommended)", lakh(two.net_4_stores.sum())), ("Same, with 3 night stores per city if every order moves", lakh(two.net_3_stores.sum()))], columns=["Option", "Night result"]))
+    t = q("SELECT avg(margin) m, avg(variable_margin) vm, avg(store_cost) sc FROM orders WHERE is_night AND since_launch").iloc[0]
+    day = q("SELECT avg(margin) m FROM orders WHERE NOT is_night AND since_launch").m[0]
+    sn = q("SELECT city, order_date, store_id, count(*) n FROM orders WHERE is_night AND since_launch GROUP BY ALL ORDER BY order_date, store_id")
+    c = q("SELECT city, avg(margin) m, count(*) n, count(*) / count(DISTINCT (store_id, order_date)) per, 100 * per * avg(variable_margin) / 2300 pct, 100 * avg((delivered_minutes <= promised_minutes)::INT) ot FROM orders WHERE is_night AND since_launch GROUP BY 1 ORDER BY m DESC")
+    need, w, s = R["policy"]["breakeven_now"], out("weekly_lift"), out("city_scenarios").set_index("city")
+    keep, stop = ["Bengaluru", "Mumbai"], ["Gurugram", "Hyderabad"]; two, off = s.loc[keep], s.loc[stop]
+    sign = lambda v: "neg" if v < 0 else "pos"
+    left, right = st.columns([2.5, 1], gap="medium")
+    with left:
+        small = lambda tag, kind, cities, text: f'<div class="pan half"><span class="tag {kind}">{tag}</span><div>{ui.burst(sn[sn.city.isin(cities)].n.tolist(), need, "Orders per store-night in " + " and ".join(cities), False)}</div><div><b>{" and ".join(cities)}</b><span class="mut">{text}</span></div></div>'
+        st.html(f'''<div class="no"><div class="pan hot"><span class="tag bad">LOSING MONEY</span><div class="hero"><div>{ui.burst(sn.n.tolist(), need, "Every store-night since launch, by number of orders")}</div>
+<div><div style="font-size:18px;font-weight:300">Night service, midnight to 4 AM</div><div class="duo"><div><div class="big neg">{rs(t.m, 2)}</div><span class="mut">Margin per night order. Day earns {rs(day, 2)}</span></div>
+<div><div class="big">{sn.n.mean():.0f}</div><span class="mut">Orders per store-night. Break-even is {need:.0f}</span></div></div><div class="duo"><div><div style="font-size:22px;font-weight:300">{lakh(-R["policy"]["actual"])}</div><span class="mut">Night loss over 8 weeks</span></div>
+<div><div style="font-size:22px;font-weight:300">−31.0%</div><span class="mut">Free delivery\'s effect on night margin per user</span></div></div></div></div>
+<div class="foot">Each dot is one store on one night. Further out means more orders. {(sn.n >= need).sum()} of {len(sn)} reached the dashed break-even ring.</div></div>
+<div class="pair">{small("KEEP", "good", keep, f"With the ₹25 fee, these two make <span class='nw'>{lakh(two.net_4_stores.sum())}</span> over 8 weeks.")}{small("PAUSE", "bad", stop, f"Even with the fee, these two lose <span class='nw'>{lakh(-off.net_4_stores.sum())}</span> over 8 weeks. Trial one night store each before leaving for good.")}</div>
+<div class="sec">City health</div><div class="pan scroll"><table class="ht"><tr><th>CITY</th><th>BREAK-EVEN</th><th>MARGIN</th><th>ORDERS A NIGHT</th><th>ON TIME</th><th>ACTION</th></tr>
+{"".join(f'<tr><td>{r.city}</td><td>{ui.dial(r.pct)}</td><td class="{sign(r.m)}">{rs(r.m, 2)}</td><td>{r.per:.0f} per store</td><td>{r.ot:.1f}%</td><td><span class="act">{"Keep, charge fee" if r.city in keep else "Pause"}</span></td></tr>' for r in c.itertuples())}</table></div>
+<p class="mut">The break-even dial shows orders per store as a share of what that city needs to cover its night store cost.</p></div>''')
+    with right:
+        opts = [("Carry on as today", R["policy"]["actual"], ""), ("Charge ₹25, all four cities", R["policy"]["fee_for_all"], ""), ("Charge ₹25, Bengaluru and Mumbai only (recommended)", two.net_4_stores.sum(), " win"), ("Same, with 3 night stores per city if every order moves", two.net_3_stores.sum(), "")]
+        trace = [("", f"A night order leaves {rs(t.vm, 2)} after rider and packaging"), ("", f"Night store cost takes {rs(t.sc, 2)}"), ("bad", f"Result: {rs(t.m, 2)} on the average night order"), ("bad", f"Free delivery needed {X['break_even_lift_pct']:.0f}% more orders. It averaged 14.9%"), ("win", "End free delivery and keep the two busier cities")]
+        st.html(f'''<div class="no"><div class="pan rail"><h3>Free delivery lift by week</h3>{ui.steps(w.week_no.tolist(), w.lift_pct.tolist())}
+<div class="tri"><div><small class="lab">Best</small><span>{w.lift_pct.max():.0f}%</span></div><div><small class="lab">Average</small><span>14.9%</span></div><div><small class="lab">Needed</small><span class="neg">{X["break_even_lift_pct"]:.0f}%</span></div></div></div>
+<div class="pan rail"><h3>Reasoning trace</h3>{"".join(f'<div class="tr {k}"><i>{i:02d}</i><p>{x}</p></div>' for i, (k, x) in enumerate(trace, 1))}</div>
+<div class="pan rail"><h3>What each option is worth, 8 weeks</h3>{"".join(f'<div class="opt{k}"><span>{n}</span><span class="{sign(v)}">{lakh(v)}</span></div>' for n, v, k in opts)}</div></div>''')
+        with open("docs/cfo_memo.pdf", "rb") as f: st.download_button("Download the CFO memo (PDF)", f.read(), "cfo_memo.pdf", icon=":material/download:", width="stretch")
     st.info("The recommended plan is close to break-even, not a big profit. Real gains depend on running fewer night stores, which needs a pilot. In Gurugram and Hyderabad, one night store each could break even with under half of the orders expected with the fee, so trial that before leaving for good. Try your own mix on the Planner page.")
-    with open("docs/cfo_memo.pdf", "rb") as f: st.download_button("Download the CFO memo (PDF)", f.read(), "cfo_memo.pdf")
 
 
 def explore():
@@ -108,7 +119,7 @@ def economics():
     r = q("SELECT avg(gmv-discount)*0.22 goods, avg(delivery_fee) fee, -avg(rider_cost) rider, -avg(packaging_cost) pack, -avg(store_cost) store, avg(margin) m FROM orders WHERE since_launch AND is_night=?", [side == "Night"]).iloc[0]
     v = [r.goods, r.fee, r.rider, r["pack"], r.store, r.m]
     fig = go.Figure(go.Waterfall(x=["22% of goods sold", "Delivery fee", "Rider", "Packaging", "Night store", "Margin"], y=v, measure=["relative"] * 5 + ["total"], text=[rs(i, 2) for i in v], textposition="outside",
-        increasing_marker_color=GREY, decreasing_marker_color=DAY, totals_marker_color=GOOD if r.m > 0 else BAD, connector_line_color="#d5d2e2", cliponaxis=False))
+        increasing_marker_color=GREY, decreasing_marker_color=DAY, totals_marker_color=GOOD if r.m > 0 else BAD, connector_line_color="#4a4f57", cliponaxis=False))
     fig.update_layout(title=f"{side} order: {rs(r.m, 2)} margin", yaxis_title="₹ per order"); show(fig, 400)
     st.write("A night order covers its own rider and packaging, with ₹48.71 to spare. It can't cover ₹70.23 of store cost." if side == "Night" else "Day orders carry no night store cost, and most have a cheaper rider.")
     st.subheader("Margin per order by city and time of day")
@@ -180,7 +191,7 @@ def quality():
     st.write("340,249 raw rows became 316,981 delivered orders.")
     f = d[d.rows_before != d.rows_after]
     fig = go.Figure(go.Waterfall(x=["Raw rows"] + [i.split(" (")[0] for i in f.issue] + ["Clean orders"], y=[340249, *(f.rows_after - f.rows_before), 0], measure=["absolute"] + ["relative"] * len(f) + ["total"],
-        text=[f"{i:,}" for i in [340249, *(f.rows_after - f.rows_before), 316981]], textposition="outside", decreasing_marker_color=DAY, totals_marker_color=NIGHT, connector_line_color="#d5d2e2", cliponaxis=False))
+        text=[f"{i:,}" for i in [340249, *(f.rows_after - f.rows_before), 316981]], textposition="outside", decreasing_marker_color=DAY, totals_marker_color=NIGHT, connector_line_color="#4a4f57", cliponaxis=False))
     fig.update_yaxes(range=[300000, 345000]); fig.update_layout(title="Rows removed at each step (axis starts at 300,000)"); show(fig)
     N = st.column_config.NumberColumn
     st.table(pd.DataFrame({"Issue": d.issue, "Rows affected": d.rows_affected.map("{:,}".format), "Fix": d.fix, "Before": d.rows_before.map("{:,}".format), "After": d.rows_after.map("{:,}".format)}).set_index("Issue"))
@@ -206,14 +217,14 @@ def bonus():
     st.subheader("Do night users order more during the day?")
     h = R["habit"]; d = pd.DataFrame([("Night customers", "8 weeks before", h["night_users_pre"]), ("Night customers", "8 weeks after", h["night_users_post"]), ("Everyone else", "8 weeks before", h["others_pre"]), ("Everyone else", "8 weeks after", h["others_post"])], columns=["who", "when", "n"])
     a, b = st.columns([3, 2])
-    with a: show(px.bar(d, x="who", y="n", color="when", barmode="group", text=d.n.round(2), title="Day orders per customer", labels={"n": "Day orders", "who": ""}, color_discrete_sequence=[GREY, NIGHT]), 320)
+    with a: show(px.bar(d, x="who", y="n", color="when", barmode="group", text=d.n.round(2), title="Day orders per customer", labels={"n": "Day orders", "who": ""}, color_discrete_sequence=[GREY, NIGHT]).update_traces(textposition="outside", cliponaxis=False), 320)
     with b:
         st.write(f"No. Their day orders stayed flat, and the gap against everyone else is {rs(h['did'], 2).replace('₹', '')} orders (95% CI {h['lo']:.2f} to {h['hi']:.2f}).")
         r = out("night_retention").set_index("experiment_group").came_back_pct
         st.write(f"New night customers do come back: {r['free_delivery']:.0f}% with free delivery and {r['control']:.0f}% without returned within 28 days. So nights hold on to customers, but each visit still loses money.")
     st.subheader("Night orders for the next 4 weeks")
     f = out("forecast"); f["ds"] = pd.to_datetime(f.ds); y = q("SELECT order_date ds, count(*) y FROM orders WHERE is_night AND since_launch GROUP BY 1 ORDER BY 1")
-    fig = go.Figure([go.Scatter(x=y.ds, y=y.y, name="Actual", line_color=NIGHT), go.Scatter(x=f.ds, y=f.hi, showlegend=False, line_width=0, hoverinfo="skip"), go.Scatter(x=f.ds, y=f.lo, fill="tonexty", fillcolor="rgba(244,114,48,.18)", line_width=0, name="95% range"), go.Scatter(x=f.ds, y=f.forecast, name="Forecast", line_color=DAY)])
+    fig = go.Figure([go.Scatter(x=y.ds, y=y.y, name="Actual", line_color=NIGHT), go.Scatter(x=f.ds, y=f.hi, showlegend=False, line_width=0, hoverinfo="skip"), go.Scatter(x=f.ds, y=f.lo, fill="tonexty", fillcolor="rgba(207,220,78,.16)", line_width=0, name="95% range"), go.Scatter(x=f.ds, y=f.forecast, name="Forecast", line_color=DAY)])
     fig.update_yaxes(rangemode="tozero", title="Night orders per day"); show(fig)
     st.write(f"About {R['forecast']['weekly_totals'][0]:,.0f} a week if nothing changes. A 14-day average beat two more complex models on the last two weeks, with 2.9% average error. Ending free delivery would lower this.")
 
@@ -251,4 +262,4 @@ def ask():
 P = lambda f, t, i, **k: st.Page(f, title=t, icon=f":material/{i}:", **k)
 st.navigation({"": [P(decision, "Decision", "gavel", default=True)],
     "Evidence": [P(economics, "Unit economics", "payments"), P(experiment, "Experiment", "science"), P(answers, "12 answers", "checklist"), P(quality, "Data quality", "cleaning_services"), P(bonus, "Habit and forecast", "trending_up")],
-    "Tools": [P(explore, "Explore", "query_stats"), P(planner, "Planner", "tune"), P(ask, "Ask the data", "chat")]}).run()
+    "Tools": [P(explore, "Explore", "query_stats"), P(planner, "Planner", "tune"), P(ask, "Ask the data", "chat")]}, position="top").run()
