@@ -98,7 +98,7 @@ MEMO = f"""<h1>Night Owl: end free delivery, keep two cities</h1><p class="s">To
 <li><b>Closing a store may lose orders.</b> At three stores, Bengaluru must keep {need3['Bengaluru']:.0f}% of its orders and Mumbai {need3['Mumbai']:.0f}% to break even. Pilot one closure per city first.</li>
 <li><b>A full pause may go too far.</b> One night store each in Gurugram and Hyderabad would break even with {one['Gurugram']:.0f}% and {one['Hyderabad']:.0f}% of the orders expected with the fee. Trial this before leaving for good.</li><li><b>Eight weeks is short.</b> A slower habit could still form. Keep a small free-delivery holdout for 8 more weeks if Growth wants to test that.</li></ul>"""
 REPORT = f"""<h1>Zippto Night Owl: are late-night orders making or losing money?</h1>
-<p class="s">India AI Open, Round 2, Data Analyst (Gen AI), Build. Adithya Prasanna Kumar.</p>
+<p class="s">India AI Open, Round 2, Data Analyst (Gen AI), Build. Soham Sitewar.</p>
 <p><b>Losing.</b> Night orders lost {rs(-N.m,2)} each and {rs(-P['actual'])} in total over the 8 weeks since launch, while day orders earned {rs(D.m,2)} each. Free delivery lifted night orders by {nom.lift_pct:.1f}% but lost money, and its effect had gone by week 16. The recommendation is to end free delivery, keep nights in Bengaluru and Mumbai, and pause Gurugram and Hyderabad.</p>
 <h2>1. Data quality</h2>{T_dq}
 <p>Three of these would have changed the answer if handled the obvious way:</p><ul>
