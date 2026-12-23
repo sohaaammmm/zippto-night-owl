@@ -13,6 +13,7 @@ const save=()=>{try{localStorage.setItem('owl',JSON.stringify(Object.fromEntries
 /* ---------- numbers ---------- */
 const nf=(x,d=0)=>Math.abs(x).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}),rs=(x,d=0)=>(x<0?'−\u2060':'')+'₹'+nf(x,d);
 const big=x=>Math.abs(x)>=1e7?(x<0?'−':'')+'₹'+nf(x/1e7,2)+' Cr':Math.abs(x)>=1e5?(x<0?'−':'')+'₹'+nf(x/1e5,2)+' L':rs(x);
+const count=(n,s)=>`${nf(n)} ${s}${n==1?'':'s'}`;
 const cls=x=>x<0?'neg':'pos',esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MET={margin:['Margin per order',a=>a.m/a.n,x=>rs(x,2)],orders:['Orders',a=>a.n,x=>nf(x)],gmv:['GMV',a=>a.g,big],aov:['Average order value',a=>a.g/a.n,x=>rs(x)],ot:['On-time rate',a=>100*a.o/a.n,x=>x.toFixed(1)+'%'],rep:['Repeat rate',a=>a.rep,x=>x.toFixed(1)+'%']};
 const z=()=>({n:0,g:0,m:0,o:0});
@@ -77,7 +78,7 @@ function answer(text){const r=read(text),{f,q}=r;if(!q.trim())return null;
  if(r.cities.length)f.city=r.cities[0];
  if(r.by){if(r.by=='hour'&&!r.night&&!r.day)f.band=0;if(r.by=='city')f.city=-1;const nm={store:k=>META.stores[k][0],city:k=>CITY[k],hour:k=>hour(+k),week:k=>'Week '+k}[r.by],a=agg(f,{store:s=>s,city:s=>SC[s],hour:(s,h)=>h,week:(s,h,w)=>w}[r.by],rep).by,asc=r.low&&!r.high;return list(Object.keys(a).map(k=>[nm(k),a[k]]),asc,x=>`${x[0][0]}: ${M[2](x[0][1])}`)}
  const t=agg(f,null,rep).t;return t.n?{h:M[0],v:M[2](M[1](t)),d:scope(f)+(m=='orders'?'.':`, from ${nf(t.n)} orders.`)}:{h:'No orders match',v:'',d:scope(f)+'. Night delivery started in week 9.'}}
-const plain=a=>[a.h,a.v,...(a.rows||[]).map(r=>r[0]+': '+r[2]),a.d].filter(Boolean).join('\n');
+const plain=a=>[a.h,a.v,...(a.rows||[]).map(r=>r[0]+': '+r[2]).filter(x=>x!=a.h),a.d].filter(Boolean).join('\n');
 function card(a){const mx=a.rows?Math.max(...a.rows.map(r=>Math.abs(r[1])))||1:1;return`<div class="ans" role="status"><h2>${a.h}</h2>${a.v?`<div class="v">${a.v}</div>`:''}${(a.rows||[]).map(r=>`<div class="rk${r[1]<0?' n':''}"><span>${r[0]}</span><i style="width:${Math.max(2,100*Math.abs(r[1])/mx)}%"></i><b>${r[2]}</b></div>`).join('')}<p class="m">${a.d}</p>${a.no?'':`<div class="act"><button data-act="share">${ic(SHARE)}Share</button>${NT||window.speechSynthesis?`<button data-act="say">${ic(SAY)}Read aloud</button>`:''}</div>`}</div>`}
 const SUG=['Which city loses the most at night?','Compare night and day margin','Which store has the best on-time rate?','What is the busiest hour?','Night orders in Mumbai in week 12','Did free delivery work?','Why do nights lose money?','What should we do?'];
 function go(q){S.q=q;S.ans=answer(q);if(S.ans&&!S.ans.no){S.hist=[q,...S.hist.filter(x=>x!=q)].slice(0,5);save()}S.tab='Ask';draw(1)}
@@ -123,7 +124,7 @@ function explain(o,i,per){const a=o[i],b=o[i-1],r=[],M=x=>x.m/x.n,V=x=>x.v/x.n,C
 function nextGuess(o){const M=o.map(x=>x.m/x.n),e=[];for(let i=2;i<M.length;i++)e.push(Math.abs(M[i]-(M[i-1]+M[i-2])/2));return[(M[M.length-1]+M[M.length-2])/2,e.reduce((a,b)=>a+b,0)/e.length]}
 function addWeeks(name,text,stores){const r=clean(text,stores);if(r.err){S.msg=r.err;return}const ks=Object.keys(r.W).map(Number).sort((a,b)=>a-b),old=ks.filter(w=>w<17),nw=ks.filter(w=>w>16),rep=nw.filter(w=>S.added[w]),c=r.c;
  for(const w of nw)S.added[w]=r.W[w];S.wk=-1;save();
- S.msg=(nw.length?`Added week${nw.length>1?'s':''} ${nw.join(' and ')} from ${name}.${rep.length?` This replaced the earlier data for week ${rep.join(', ')}.`:''} `:`No new weeks in ${name}. `)+(old.length?`Weeks up to 16 are already in the app, so they were left alone. `:'')+`Read ${nf(c.rows)} rows. Removed ${nf(c.dup)} duplicates, ${nf(c.test)} test orders, ${nf(c.cancel)} cancelled orders and ${nf(c.refund)} refund rows.${c.bad?` ${nf(c.bad)} rows couldn't be read. Dates must look like 2026-11-24 01:30:00.`:''}`}
+ S.msg=(nw.length?`Added week${nw.length>1?'s':''} ${nw.join(' and ')} from ${name}.${rep.length?` This replaced the earlier data for week ${rep.join(', ')}.`:''} `:`No new weeks in ${name}. `)+(old.length?`Weeks up to 16 are already in the app, so they were left alone. `:'')+`Read ${count(c.rows,'row')}. Removed ${count(c.dup,'duplicate')}, ${count(c.test,'test order')}, ${count(c.cancel,'cancelled order')} and ${count(c.refund,'refund row')}.${c.bad?` ${count(c.bad,'row')} couldn't be read. Dates must look like 2026-11-24 01:30:00.`:''}`}
 
 /* ---------- insights ---------- */
 function standout(){const f={...F},o=[],M=MET.margin,a=agg({...f,city:-1},s=>SC[s]).by,k=Object.keys(a).sort((x,y)=>M[1](a[x])-M[1](a[y]));
