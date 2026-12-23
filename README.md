@@ -6,7 +6,7 @@ Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 
 
 - [Report and CFO memo](docs/report.pdf)
 - [Answers to the 12 questions, with SQL](outputs/answers.md)
-- Dashboard: `streamlit run app.py` (link: add yours here)
+- [Live dashboard](https://sohaaammmm-zippto-night-owl-app-ftdeer.streamlit.app/), or run it locally with `streamlit run app.py`
 - Android app (offline): source in `android/`, built with `android/build.sh`
 
 ## Where to find each part
