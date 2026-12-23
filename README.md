@@ -52,3 +52,7 @@ The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both co
     base_url = "..."
     model = "..."
     api_key = "..."
+
+## Commit history
+
+The files in this repo were completed and uploaded on 23 December 2026, so the commits don't show day-by-day progress. The analysis can be reproduced from the raw contest data with the steps in "Run it", and `src/verify.py` recalculates all 12 answers independently.
