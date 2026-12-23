@@ -36,7 +36,12 @@ CSS = f"""<style>
 .tr{{display:grid;grid-template-columns:26px 1fr;gap:12px;position:relative;padding:7px 0}}.tr i{{font:400 13px 'JetBrains Mono',monospace;color:{MUTED};padding-top:4px}}.tr p{{margin:0;padding:3px 10px;font-size:14px;border-left:1px solid #3a3e44}}
 .tr.bad p{{color:#ff8a6b;border-color:{BAD}}}.tr.win p{{background:#2b2f12;color:#e3ee7d;border-color:{DAY}}}
 .opt{{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid {LINE};font-size:14px}}.opt:first-of-type{{border-top:0}}.opt span:last-child{{white-space:nowrap}}.opt.win{{color:#e3ee7d}}
-@media(max-width:700px){{.hero{{grid-template-columns:1fr;padding:38px 18px 16px}}.hero img{{max-width:260px;margin:auto}}.foot{{padding:11px 18px}}.half{{grid-template-columns:104px 1fr}}.big{{font-size:36px}}}}
+@media(max-width:700px){{.hero{{grid-template-columns:1fr;padding:38px 18px 16px}}.hero .orb{{max-width:260px;margin:auto}}.foot{{padding:11px 18px}}.half{{grid-template-columns:104px 1fr}}.big{{font-size:36px}}}}
+.orb{{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden}}.orb img{{position:absolute;inset:0;animation:turn 90s linear infinite}}.orb img+img{{animation:turn 60s linear infinite reverse}}
+.orb i{{position:absolute;inset:4%;border:1px solid {NIGHT};border-radius:50%;opacity:0;animation:pulse 5s ease-out infinite}}.orb i+i{{animation-delay:2.5s}}
+@keyframes turn{{to{{transform:rotate(360deg)}}}}
+@keyframes pulse{{0%{{transform:scale(.05);opacity:.7}}100%{{transform:scale(1);opacity:0}}}}
+@media(prefers-reduced-motion:reduce){{.orb img,.orb i{{animation:none!important}}}}
 </style>"""
 
 
@@ -47,13 +52,15 @@ def img(svg, alt, style="width:100%"):
 
 
 def burst(nights, need, label, lines=True):
-    """One dot per store per night. Distance from the centre is that night's orders; the ring is break-even."""
+    """One dot per store per night. Distance from the centre is that night's orders; the ring is break-even.
+    The page turns it slowly, which never changes a dot's distance from the centre."""
     top, n, o, k = max(66, max(v for v in nights)), len(nights), [], 92 / max(66, max(nights))
     for i, v in enumerate(nights):
         a = 2 * math.pi * i / n - math.pi / 2; x, y, win = 100 + k * v * math.cos(a), 100 + k * v * math.sin(a), v >= need
         if win and lines: o.append(f'<line x1="100" y1="100" x2="{x:.1f}" y2="{y:.1f}" stroke="{NIGHT}" stroke-opacity=".22" stroke-width=".5"/>')
         o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{1.25 if win else .95}" fill="{NIGHT if win else "#d5dae0"}" fill-opacity="{1 if win else .6}"/>')
-    return img(f'<svg viewBox="0 0 200 200">{"".join(o)}<circle cx="100" cy="100" r="{k * need:.1f}" fill="none" stroke="{DAY}" stroke-width=".9" stroke-dasharray="3 3"/></svg>', label)
+    ring = f'<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="{k * need:.1f}" fill="none" stroke="{DAY}" stroke-width=".9" stroke-dasharray="3 3"/></svg>'
+    return f'<div class="orb">{img(f"""<svg viewBox="0 0 200 200">{"".join(o)}</svg>""", label)}{img(ring, "")}<i></i><i></i></div>'
 
 
 def dial(p):
