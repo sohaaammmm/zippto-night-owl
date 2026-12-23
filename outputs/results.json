@@ -1,0 +1,40 @@
+{
+  "srm_p": 0.33887923920748797,
+  "city_balance_p": 0.4924894781041237,
+  "novelty_diff": -0.047684181312647,
+  "novelty_p": 5.428359516919261e-09,
+  "slope_pp_per_week": -4.027228473550092,
+  "slope_p": 2.4218132966231147e-09,
+  "habit": {
+    "did": -0.05300561140506792,
+    "lo": -0.11406921526768163,
+    "hi": 0.008057992457545786,
+    "night_users_pre": 3.4539473684210527,
+    "night_users_post": 3.4391168599464765,
+    "others_pre": 3.399128118188423,
+    "others_post": 3.437303221118915
+  },
+  "policy": {
+    "store_cost": 2060800.0,
+    "actual": -631513.4295999999,
+    "fee_for_all": -368265.52538513066,
+    "free_for_all": -892315.7660252159,
+    "breakeven_fee": 37.105582883940166,
+    "breakeven_now": 47.21859240663862,
+    "breakeven_free": 61.73107253484298
+  },
+  "forecast": {
+    "holdout_mape": {
+      "flat mean, last 14 days": 2.9424018948040773,
+      "weekday mean, last 4 weeks": 3.6965893656227147,
+      "log-linear trend + weekday": 4.4007219490239295
+    },
+    "model": "flat mean, last 14 days",
+    "weekly_totals": [
+      3552.0,
+      3552.0,
+      3552.0,
+      3552.0
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+issue,rows_affected,fix,rows_before,rows_after
+City spellings (13 raw values),102359,"Trim, lowercase, map to 4 names; checked against the store's city",340249,340249
+"UTC timestamps (legacy_pos, 'Z' suffix)",102224,Add 5h30m to get IST,340249,340249
+Duplicate orders,3702,Keep one row per order_id; copies differ in spelling and time format,340249,336547
+Test orders (917 raw rows incl. copies),900,"Drop is_test = True (customer C_TEST_QA, GMV ₹1)",336547,335647
+"Refund rows (negative GMV, id ends '-R')",10005,Move to a column on the parent order,335647,325642
+Cancelled orders,8661,Drop: never delivered,325642,316981

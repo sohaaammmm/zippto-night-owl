@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.adi.nightowl" android:versionCode="4" android:versionName="4.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+  <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+  <application android:label="Night Owl" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:allowBackup="false">
+    <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+    </activity>
+  </application>
+</manifest>

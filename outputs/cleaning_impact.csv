@@ -1,0 +1,8 @@
+case,delivered_orders,night_orders,night_share_pct,night_margin,night_refund_pct,lift_pct
+Correct cleaning,316981,29343,16.89,-21.52,2.72,14.85
+Drop only identical rows,319394,29565,16.89,-20.99,2.73,14.87
+Keep all duplicates,320442,29673,16.9,-20.73,2.75,14.82
+Treat UTC times as IST,316981,23837,13.73,-34.19,2.66,13.59
+Keep test orders,317851,29422,16.89,-21.61,2.72,14.85
+Date refunds by the refund row,316981,29343,16.89,-21.52,3.71,14.85
+Count cancelled orders,325642,30596,17.12,-18.67,2.61,15.22

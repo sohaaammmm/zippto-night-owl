@@ -1,0 +1,9 @@
+data/raw/
+*.duckdb
+.streamlit/secrets.toml
+__pycache__/
+android/assets/data.js
+android/*.apk
+android/*.idsig
+.venv/
+*.jks

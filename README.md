@@ -1,0 +1,54 @@
+# Zippto Night Owl
+
+Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 2, Data Analyst (Gen AI), Build.
+
+**Answer:** losing ₹21.52 per order. Free delivery lifts night orders 14.9% on average but loses money, and the lift fades to zero by week 16.
+
+- [Report and CFO memo](docs/report.pdf)
+- [Answers to the 12 questions, with SQL](outputs/answers.md)
+- Dashboard: `streamlit run app.py` (link: add yours here)
+- Android app (offline): source in `android/`, built with `android/build.sh`
+
+## Where to find each part
+
+| Checklist area | Report | Dashboard page |
+|---|---|---|
+| Data quality | Section 1 | Data quality |
+| Unit economics | Section 2 | Unit economics |
+| 12 questions | Section 3 and `outputs/answers.md` | 12 answers |
+| Experiment | Section 4 | Experiment |
+| Dashboard | | Explore |
+| CFO memo | Last page and `docs/cfo_memo.pdf` | Decision |
+| AI judgment | Section 7 | |
+| Bonus | Section 6 | Habit and forecast, Planner, Ask the data |
+
+## Run it
+
+Unzip the contest dataset into `data/raw/`, then from the repo root:
+
+    pip install -r requirements-dev.txt
+    python src/build.py        # clean, compute margin, answer the 12 questions
+    python src/quality.py      # data-quality log and integrity checks
+    python src/experiment.py   # experiment, habit effect, scenarios, forecast
+    python src/verify.py       # recompute the 12 answers in pandas and compare
+    python src/deeper.py       # sensitivity, city-level experiment, retention
+    python src/report.py       # PDFs
+
+The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both committed.
+
+## Layout
+
+| Path | What it does |
+|---|---|
+| `sql/01_clean.sql` | Raw CSV to one row per delivered order |
+| `sql/02_margin.sql` | Contribution margin and night store cost |
+| `sql/03_questions.sql` | The 12 questions |
+| `src/` | Runs the SQL, the statistics and the report |
+| `app.py` | Dashboard |
+
+"Ask the data" has ready-made questions and accepts SELECT queries. For plain-English questions, add an OpenAI-compatible endpoint to Streamlit secrets:
+
+    [llm]
+    base_url = "..."
+    model = "..."
+    api_key = "..."
