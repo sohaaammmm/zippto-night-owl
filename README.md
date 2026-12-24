@@ -7,7 +7,7 @@ Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 
 - [Report and CFO memo](docs/report.pdf)
 - [Answers to the 12 questions, with SQL](outputs/answers.md)
 - [Live dashboard](https://zippto-night-owl-sohaaammmm.streamlit.app/), or run it locally with `streamlit run app.py`
-- Android app (offline): source in `android/`, built with `android/build.sh`
+- Android app (offline): [download the APK](https://github.com/sohaaammmm/zippto-night-owl/releases/tag/v4.0), or build it from `android/` with `android/build.sh`
 
 ## Where to find each part
 
@@ -57,4 +57,4 @@ The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both co
 
 ## Commit history
 
-The files in this repo were completed and uploaded on 23 December 2026, so the commits don't show day-by-day progress. The analysis can be reproduced from the raw contest data with the steps in "Run it", and `src/verify.py` recalculates all 12 answers independently.
+The main project was completed and uploaded on 23 December 2026, so the commits don't show how it was built day by day. Later commits are checks and corrections made on the dates shown. The analysis can be reproduced from the raw contest data with the steps in "Run it", and `src/verify.py` recalculates all 12 answers independently.

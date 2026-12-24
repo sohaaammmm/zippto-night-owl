@@ -133,7 +133,7 @@ SHOTS = [("home", "<b>Home.</b> Margin by hour, with filters and what stands out
 APP = """<h2>8. Android app</h2>
 <p>Night Owl is a small Android app that puts the same analysis on a phone. It carries all 316,981 cleaned orders and does every calculation on the phone, so filters give exact answers offline. It has no internet permission. Voice questions use the phone's own speech service.</p>
 <p>Beyond the screens below, it can compare two groups of orders, explain the project in short answers, read answers aloud, share them, and clean and add a new CSV of orders.</p>
-<p class="s">Screens from the working app on an Android 14 emulator. It has not been tested on a physical phone. Claude helped test it and correct its wording. Source: <code>android/</code> in the repo.</p><div>""" + "".join(
+<p class="s">Screens from the working app on an Android 14 emulator. The main features, including voice questions and offline use, were also checked by hand on a TECNO phone. Claude helped test it and correct its wording. Source: <code>android/</code> in the repo.</p><div>""" + "".join(
     f'<div class="shot"><img src="data:image/jpeg;base64,{base64.b64encode(open(f"docs/app/{n}.jpg", "rb").read()).decode()}"><p>{t}</p></div>' for n, t in SHOTS) + "</div>"
 A = con.sql
 one = lambda s: ", ".join(f"{a} {b}" if b is not None else str(a) for a, b in A(s).fetchall())
