@@ -15,10 +15,10 @@ Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 
 |---|---|---|
 | Data quality | Section 1 | Data quality |
 | Unit economics | Section 2 | Unit economics |
-| 12 questions | Section 3 and `outputs/answers.md` | 12 answers |
+| 12 questions | Section 3, with the SQL in the appendix and `outputs/answers.md` | 12 answers |
 | Experiment | Section 4 | Experiment |
 | Dashboard | | Explore |
-| CFO memo | Last page and `docs/cfo_memo.pdf` | Decision |
+| CFO memo | Page 8 and `docs/cfo_memo.pdf` | Decision |
 | AI judgment | Section 7 | |
 | Android app, with screenshots | Section 8 | |
 | Bonus | Section 6 | Habit and forecast, Planner, Ask the data |

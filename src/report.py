@@ -1,5 +1,5 @@
 """Build docs/report.pdf and docs/cfo_memo.pdf. Every number is read from the pipeline outputs."""
-import base64, io, json
+import base64, html, io, json
 import duckdb, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -83,7 +83,8 @@ T_bcx = table(pd.DataFrame([(r.city, f"{r.orders_lift:+.1f}% ({r.orders_lo:+.1f}
 CSS = """@page{size:A4;margin:17mm 18mm}body{font:10.5pt/1.45 Inter,'DejaVu Sans',sans-serif;color:#222}h1{font-size:19pt;line-height:1.2;margin:0 0 4pt}
 h2{font-size:13pt;margin:15pt 0 4pt;break-after:avoid}p,ul,ol{margin:4pt 0 7pt}li{margin-bottom:3pt}table{border-collapse:collapse;width:100%;font-size:9pt;margin:6pt 0 9pt;break-inside:avoid}
 th{text-align:left;border-bottom:1.2pt solid #333;padding:3pt 5pt}td{border-bottom:.5pt solid #ddd;padding:3pt 5pt;vertical-align:top}img{width:100%;break-inside:avoid}.s{color:#666;font-size:9pt}
-.shot{display:inline-block;vertical-align:top;width:38mm;margin:2mm 9mm 0}.shot img{display:block;border:.5pt solid #ccc;border-radius:2.5mm}.shot p{font-size:8.5pt;line-height:1.3;margin:1.5mm 0 0;height:14mm}"""
+.shot{display:inline-block;vertical-align:top;width:38mm;margin:2mm 9mm 0}.shot img{display:block;border:.5pt solid #ccc;border-radius:2.5mm}.shot p{font-size:8.5pt;line-height:1.3;margin:1.5mm 0 0;height:14mm}
+.q{break-inside:avoid;margin-bottom:8pt}h3{font-size:10.5pt;margin:0 0 2pt}.q table{width:auto;min-width:45%;margin:1pt 0 3pt;font-size:8.5pt;line-height:1.3}.q th,.q td{padding:1.5pt 5pt}pre{font:7.6pt/1.45 'DejaVu Sans Mono',Consolas,monospace;background:#f5f5f7;padding:3.5pt 7pt;margin:0;white-space:pre-wrap}"""
 MEMO = f"""<h1>Night Owl: end free delivery, keep two cities</h1><p class="s">To: CFO, Zippto. Period: 28 Sep to 22 Nov 2026 (8 weeks, delivered orders).</p>
 <p><b>Decision.</b> Stop free night delivery now. Keep nights in Bengaluru and Mumbai with the ₹25 fee, and pause Gurugram and Hyderabad. Then test three night stores per city instead of four.</p>
 <p>You are right that nights burn cash: {rs(-P['actual'])} lost in 8 weeks. Growth is right that night customers come back, though they do not order more by day. The loss comes from fixed store cost and the fee waiver, and both can be fixed.</p>
@@ -147,6 +148,11 @@ ans = [("Delivered orders after cleaning", "316,981" if A("SELECT count(*) FROM 
  ("Night repeat rate", f"{rep:.2f}%"), ("Refund rate", ps("100*sum(refund_gmv)/sum(gmv)")), ("Duplicate rows removed", f"{DQ.rows_affected[2]:,}"),
  ("Raw rows in UTC", f"{DQ.rows_affected[1]:,}"), ("Night orders per assigned user", f"free {nom.free:.4f}; control {nom.control:.4f}; lift {nom.lift_pct:+.2f}%")]
 REPORT = REPORT.replace("{ANS}", table(pd.DataFrame([(i + 1, *a) for i, a in enumerate(ans)], columns=["#", "Question", "Answer"])))
+APX = """<h2>Appendix: the SQL behind the 12 answers</h2>
+<p>Each query is shown with the result it returned. They run in DuckDB on the tables that <code>sql/01_clean.sql</code> and <code>sql/02_margin.sql</code> build from the raw files.</p>"""
+for b in open("outputs/answers.md", encoding="utf8").read().split("\n## ")[1:]:
+    title, res, code = b.split("\n", 1)[0], [l.strip("| ").split(" | ") for l in b.splitlines() if l.startswith("| ")], b.split("```sql\n")[1].split("\n```")[0]
+    APX += f'<div class="q"><h3>{title}</h3><table><tr>' + "".join(f"<th>{c}</th>" for c in res[0]) + "</tr>" + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in x) + "</tr>" for x in res[1:]) + f"</table><pre>{html.escape(code)}</pre></div>"
 BREAK = '<div style="break-before:page"></div>'
-for name, body in (("report", REPORT + BREAK + APP + BREAK + MEMO), ("cfo_memo", MEMO)):
+for name, body in (("report", REPORT + BREAK + APP + BREAK + MEMO + BREAK + APX), ("cfo_memo", MEMO)):
     HTML(string=f"<meta charset=utf-8><style>{CSS}</style>{body}").write_pdf(f"docs/{name}.pdf")
