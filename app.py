@@ -1,11 +1,12 @@
 """Zippto Night Owl dashboard. Run: streamlit run app.py"""
-import json, re, urllib.request
+import importlib, json, re, urllib.request
 import duckdb
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 import ui
+if not hasattr(ui, "TWINKLE"): importlib.reload(ui)  # Streamlit Cloud can keep an old ui.py in memory after an update
 from ui import NIGHT, DAY, BAD, GOOD, GREY
 
 st.set_page_config("Zippto Night Owl", "🌙", layout="wide")
