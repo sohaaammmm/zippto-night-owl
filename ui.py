@@ -21,7 +21,7 @@ CSS = f"""<style>
 .pan.hot{{border-color:#1d7f89;background:linear-gradient(180deg,{PANEL} 45%,#0d3f46 100%)}}
 .tag{{position:absolute;left:-1px;top:-1px;z-index:1;font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.06em;padding:6px 9px;background:#22252a;color:#c9ced5}}
 .tag.bad{{background:#4a1d13;color:#ff9a80}}.tag.good{{background:{NIGHT};color:#06262a}}
-.hero{{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:28px;align-items:center;padding:34px 28px 20px}}
+.hero{{display:grid;grid-template-columns:minmax(200px,230px) 1fr;gap:32px;align-items:center;padding:14px 28px}}
 .big{{font-size:44px;font-weight:300;letter-spacing:-.02em;line-height:1.1}}.duo{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 24px;margin:18px 0}}.big,.nw{{white-space:nowrap}}
 .mut{{color:{MUTED};font-size:14px}}.neg{{color:{BAD}}}.pos{{color:{NIGHT}}}.neg,.pos{{white-space:nowrap}}
 .foot{{border-top:1px solid #1d7f89;padding:11px 28px;font-size:14px;color:#b9d9dc}}
@@ -36,6 +36,14 @@ CSS = f"""<style>
 .tr{{display:grid;grid-template-columns:26px 1fr;gap:12px;position:relative;padding:7px 0}}.tr i{{font:400 13px 'JetBrains Mono',monospace;color:{MUTED};padding-top:4px}}.tr p{{margin:0;padding:3px 10px;font-size:14px;border-left:1px solid #3a3e44}}
 .tr.bad p{{color:#ff8a6b;border-color:{BAD}}}.tr.win p{{background:#2b2f12;color:#e3ee7d;border-color:{DAY}}}
 .opt{{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid {LINE};font-size:14px}}.opt:first-of-type{{border-top:0}}.opt span:last-child{{white-space:nowrap}}.opt.win{{color:#e3ee7d}}
+.glance{{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid {LINE};border-radius:2px;background:{PANEL};margin-bottom:22px}}.glance>div{{padding:13px 16px}}.glance>div+div{{border-left:1px solid {LINE}}}
+.glance span{{display:block;color:{MUTED};font-size:13px}}.glance b{{display:block;font-size:17px;font-weight:500;line-height:1.35;margin-top:2px}}
+.qh{{font-size:22px;font-weight:300;line-height:1.3;margin:0 0 2px}}.ans{{font-size:15px;margin:0 0 14px;color:#c9ced5}}.ans b{{font-weight:500;color:#e6e9ed}}
+.do{{border-left:2px solid {DAY};background:#22260f;padding:11px 16px;font-size:15px;line-height:1.5}}.do b{{display:block;font-weight:500;color:#e3ee7d}}
+.bar{{margin:0 0 12px;font-size:14px}}.bar p{{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px}}.bar p span:last-child{{white-space:nowrap}}.bar i{{display:block;height:10px;background:#22252a}}.bar i u{{display:block;height:100%}}
+.three{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}}.three p{{margin:6px 0 2px}}.pan.pick{{border-color:{DAY}}}
+.card{{display:flex;flex-direction:column;gap:14px}}.card .qh{{font-size:20px}}
+@media(max-width:1000px){{.glance{{grid-template-columns:1fr}}.glance>div{{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 16px}}.glance>div+div{{border-left:0;border-top:1px solid {LINE}}}.glance b{{font-size:15px;text-align:right;margin:0}}}}
 @media(max-width:700px){{.hero{{grid-template-columns:1fr;padding:38px 18px 16px}}.hero .orb{{max-width:260px;margin:auto}}.foot{{padding:11px 18px}}.half{{grid-template-columns:104px 1fr}}.big{{font-size:36px}}}}
 .orb{{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden}}.orb img{{position:absolute;inset:0;animation:turn 90s linear infinite}}.orb img+img{{animation:turn 60s linear infinite reverse}}
 .orb i{{position:absolute;inset:4%;border:1px solid {NIGHT};border-radius:50%;opacity:0;animation:pulse 5s ease-out infinite}}.orb i+i{{animation-delay:2.5s}}
@@ -77,3 +85,13 @@ def steps(weeks, vals):
     lab = "".join(f'<text x="{(i + .5) * w:.1f}" y="124" text-anchor="middle" font-size="11.5" font-family="JetBrains Mono,monospace" fill="{DAY if i == b else MUTED}">{k:02d}</text>' for i, k in enumerate(weeks))
     return img(f'<svg viewBox="0 0 {W} {H}">{grid}<path d="{d}" fill="none" stroke="#c9ced5" stroke-width="1.4"/>'
             f'<line x1="{x}" x2="{x}" y1="{y}" y2="106" stroke="{DAY}"/><rect x="{x - 3}" y="{y - 3}" width="6" height="6" fill="{DAY}"/><text x="{x + 24}" y="{y - 5}" font-size="12" font-family="Inter,Segoe UI,Arial,sans-serif" fill="{DAY}">+{vals[b]:.0f}%</text>{lab}</svg>', "Extra night orders from free delivery: " + ", ".join(f"week {k} {v:.0f}%" for k, v in zip(weeks, vals)))
+
+
+def do(title, why):
+    """The business decision that follows from the evidence above it."""
+    return f'<div class="no"><div class="do"><b>Decision: {title}</b>{why}</div></div>'
+
+
+def bars(rows):
+    """Labelled bars: (label, value shown, share of full width 0-100, colour)."""
+    return "".join(f'<div class="bar"><p><span>{n}</span><span>{v}</span></p><i><u style="width:{w:.1f}%;background:{k}"></u></i></div>' for n, v, w, k in rows)

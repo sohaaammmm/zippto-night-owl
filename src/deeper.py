@@ -44,6 +44,33 @@ SELECT g AS experiment_group, count(*) AS new_night_customers, 100*avg(back::INT
  SELECT f.*, EXISTS(SELECT 1 FROM orders o WHERE o.customer_id=f.customer_id AND o.is_night AND o.created_ist>f.t0 AND o.created_ist<=f.t0+INTERVAL 28 DAY) AS back
  FROM f WHERE t0 < TIMESTAMP '2026-10-26') GROUP BY 1 ORDER BY 1""")
 
-for nm, d in dict(sensitivity=sens, experiment_by_city=city, experiment_holm=E[["metric", "lift_pct", "p", "p_holm"]], night_retention=ret).items():
+# 4. Incremental revenue per assigned user. GMV is what customers spend; net revenue is what Zippto keeps (22% of goods after discount, plus the fee).
+r = q("""SELECT e.experiment_group='free_delivery' AS free,
+ coalesce(sum(o.gmv) FILTER (o.is_night),0) AS night_gmv, coalesce(sum(o.net_revenue) FILTER (o.is_night),0) AS night_net_revenue,
+ coalesce(sum(o.variable_margin) FILTER (o.is_night),0) AS night_margin, coalesce(sum(o.gmv),0) AS all_gmv, coalesce(sum(o.net_revenue),0) AS all_net_revenue
+FROM experiment e LEFT JOIN order_margin o ON o.customer_id=e.customer_id AND o.since_launch GROUP BY e.customer_id, 1""")
+rows = []
+for k in r.columns[1:]:
+    a, b = r[r.free][k], r[~r.free][k]; ma, mb, va, vb = a.mean(), b.mean(), a.var() / len(a), b.var() / len(b); se, sr = np.sqrt(va + vb), np.sqrt(va / mb**2 + ma**2 * vb / mb**4)
+    rows.append(dict(metric=k, free=ma, control=mb, diff=ma - mb, lo=ma - mb - 1.96 * se, hi=ma - mb + 1.96 * se, lift_pct=100 * (ma / mb - 1), lift_lo=100 * (ma / mb - 1 - 1.96 * sr), lift_hi=100 * (ma / mb - 1 + 1.96 * sr)))
+rev = pd.DataFrame(rows)
+
+# 5. Depth of habit: of night customers, how many ordered at night 2+ times, and in 4 or more of the 8 weeks?
+hab = q("""SELECT g AS experiment_group, count(*) AS night_customers, 100*avg((n>=2)::INT) AS ordered_twice_pct, 100*avg((w>=4)::INT) AS four_weeks_pct
+FROM (SELECT experiment_group g, customer_id, count(*) n, count(DISTINCT week_no) w FROM orders WHERE is_night AND since_launch GROUP BY ALL) GROUP BY 1
+UNION ALL SELECT 'all', count(*), 100*avg((n>=2)::INT), 100*avg((w>=4)::INT) FROM (SELECT customer_id, count(*) n, count(DISTINCT week_no) w FROM orders WHERE is_night AND since_launch GROUP BY ALL) ORDER BY 1""")
+
+# 6. The recommended plan (everyone pays the fee, today's 4 night stores per city): 8-week value, 95% interval, and what refunds would take off.
+c = q("""SELECT c.city, e.experiment_group='control' AS paid, coalesce(sum(o.variable_margin),0) AS m, coalesce(sum(o.refund_margin_lost),0) AS refunds
+FROM experiment e JOIN customers c USING(customer_id) LEFT JOIN order_margin o ON o.customer_id=e.customer_id AND o.is_night AND o.since_launch GROUP BY e.customer_id, 1, 2""")
+rows = []
+for nm, cs in (("Bengaluru and Mumbai", ["Bengaluru", "Mumbai"]), ("Gurugram and Hyderabad", ["Gurugram", "Hyderabad"])):
+    v = var = lost = 0
+    for x in cs:
+        d = c[c.city == x]; k = d[d.paid]; v += k.m.mean() * len(d) - 4 * 56 * 2300; var += len(d)**2 * k.m.var() / len(k); lost += k.refunds.mean() * len(d)
+    rows.append(dict(cities=nm, value=v, lo=v - 1.96 * np.sqrt(var), hi=v + 1.96 * np.sqrt(var), refunds=lost))
+plan = pd.DataFrame(rows)
+
+for nm, d in dict(sensitivity=sens, experiment_by_city=city, experiment_holm=E[["metric", "lift_pct", "p", "p_holm"]], night_retention=ret, revenue=rev, night_habit=hab, plan=plan).items():
     d.to_csv(f"outputs/{nm}.csv", index=False); print(f"\n== {nm}\n{d.round(4).to_string()}")
 json.dump(res, open("outputs/deeper.json", "w"), indent=2); print(res)

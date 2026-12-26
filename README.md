@@ -4,6 +4,14 @@ Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 
 
 **Answer:** losing ₹21.52 per order. Free delivery lifts night orders 14.9% on average but loses money, and the lift fades to zero by week 16.
 
+| Question | Answer | Decision |
+|---|---|---|
+| Is midnight delivery profitable? | No. It lost ₹6.32 lakh in 8 weeks | Run nights only where stores can fill up |
+| Does free delivery increase order frequency? | Yes, 3.47 orders per night customer against 3.07, but the effect fades | End the free delivery offer |
+| Is a repeat-order habit forming? | At night yes (86% ordered again), by day no | Charge for the habit, don't subsidise it |
+| Does it create incremental revenue? | No. Customers spent ₹46.57 more each, but Zippto kept ₹6.20 less | Judge offers on net revenue, not GMV |
+| Continue, modify or discontinue? | Modify, worth about ₹0.69 lakh per 8 weeks | Charge ₹25, keep Bengaluru and Mumbai, pause Gurugram and Hyderabad |
+
 - [Report and CFO memo](docs/report.pdf)
 - [Answers to the 12 questions, with SQL](outputs/answers.md)
 - [Live dashboard](https://zippto-night-owl-sohaaammmm.streamlit.app/), or run it locally with `streamlit run app.py`. If it shows "This app has gone to sleep", press the button to wake it; it takes about 30 seconds
@@ -32,7 +40,7 @@ Unzip the contest dataset into `data/raw/`, then from the repo root:
     python src/quality.py      # data-quality log and integrity checks
     python src/experiment.py   # experiment, habit effect, scenarios, forecast
     python src/verify.py       # recompute the 12 answers in pandas and compare
-    python src/deeper.py       # sensitivity, city-level experiment, retention
+    python src/deeper.py       # sensitivity, city-level experiment, revenue, retention
     python src/report.py       # PDFs
 
 The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both committed.
