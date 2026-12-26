@@ -42,7 +42,7 @@ Unzip the contest dataset into `data/raw/`, then from the repo root:
     python src/verify.py       # recompute the 12 answers in pandas and compare
     python src/deeper.py       # sensitivity, city-level experiment, revenue, retention
     python src/insights.py     # customer groups, unusual days, simulator inputs
-    python src/report.py       # PDFs
+    python src/report.py       # PDFs (WeasyPrint also needs the Pango library, which Windows doesn't include)
 
 The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both committed.
 
@@ -66,4 +66,4 @@ The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both co
 
 ## Commit history
 
-The main project was completed and uploaded on 23 December 2026, so the commits don't show how it was built day by day. Later commits are checks and corrections made on the dates shown. The analysis can be reproduced from the raw contest data with the steps in "Run it", and `src/verify.py` recalculates all 12 answers independently.
+The main project was completed and uploaded on 23 December 2026, so the commits don't show how it was built day by day. Later commits are checks, corrections and new features, made on the dates shown; most of the dashboard's extra pages were added on 26 December. The analysis can be reproduced from the raw contest data with the steps in "Run it", and `src/verify.py` recalculates all 12 answers independently.
