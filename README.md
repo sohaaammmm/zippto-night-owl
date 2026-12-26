@@ -6,7 +6,7 @@ Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 
 
 - [Report and CFO memo](docs/report.pdf)
 - [Answers to the 12 questions, with SQL](outputs/answers.md)
-- [Live dashboard](https://zippto-night-owl-sohaaammmm.streamlit.app/), or run it locally with `streamlit run app.py`
+- [Live dashboard](https://zippto-night-owl-sohaaammmm.streamlit.app/), or run it locally with `streamlit run app.py`. If it shows "This app has gone to sleep", press the button to wake it; it takes about 30 seconds
 - Android app (offline): [download the APK](https://github.com/sohaaammmm/zippto-night-owl/releases/tag/v4.0), or build it from `android/` with `android/build.sh`
 
 ## Where to find each part

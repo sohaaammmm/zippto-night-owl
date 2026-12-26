@@ -23,7 +23,7 @@ CSS = f"""<style>
 .tag.bad{{background:#4a1d13;color:#ff9a80}}.tag.good{{background:{NIGHT};color:#06262a}}
 .hero{{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:28px;align-items:center;padding:34px 28px 20px}}
 .big{{font-size:44px;font-weight:300;letter-spacing:-.02em;line-height:1.1}}.duo{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 24px;margin:18px 0}}.big,.nw{{white-space:nowrap}}
-.mut{{color:{MUTED};font-size:14px}}.neg{{color:{BAD}}}.pos{{color:{NIGHT}}}
+.mut{{color:{MUTED};font-size:14px}}.neg{{color:{BAD}}}.pos{{color:{NIGHT}}}.neg,.pos{{white-space:nowrap}}
 .foot{{border-top:1px solid #1d7f89;padding:11px 28px;font-size:14px;color:#b9d9dc}}
 .pair{{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}}
 .half{{display:grid;grid-template-columns:130px 1fr;align-items:center}}.half>div:nth-child(2){{padding:34px 8px 10px 14px}}.half>div:last-child{{padding:26px 16px 18px;border-left:1px solid {LINE};align-self:stretch;display:flex;flex-direction:column;justify-content:center}}

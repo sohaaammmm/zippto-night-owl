@@ -34,7 +34,8 @@ pct = lambda v, d=1: ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.{d}
 
 
 def show(fig, h=340):
-    fig.update_layout(margin=dict(l=16, r=18, t=54, b=14), height=h, legend_title=None, legend=dict(orientation="h", y=1.02, x=1, xanchor="right", yanchor="bottom"), title_font=dict(size=16, weight=400), title_x=.015, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+    keys = len(fig.data) > 1 or any(t.showlegend for t in fig.data)  # leave room for the legend under the title, so they never overlap on a phone
+    fig.update_layout(margin=dict(l=16, r=18, t=92 if keys else 54, b=14), height=h + 38 * keys, legend_title=None, legend=dict(orientation="h", y=1.02, x=0, xanchor="left", yanchor="bottom"), title=dict(font=dict(size=16, weight=400), x=.015, y=1, yref="container", yanchor="top", pad_t=16), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
@@ -174,10 +175,10 @@ def pretty(col, v):
 def answers():
     st.title("The 12 business questions")
     st.success("Each answer was calculated twice, once in SQL and once in pandas from the raw files. All 12 match.")
-    cols = st.columns(2)
     for i, b in enumerate(open("outputs/answers.md").read().split("\n## ")[1:]):
         title, body = b.split("\n", 1); t, sql = body.split("```sql\n"); n, name = title.split(" ", 1)
         cells = [[c.strip() for c in line.strip("|").split("|")] for line in t.strip().split("\n")]
+        if i % 2 == 0: cols = st.columns(2)  # a new pair each time keeps 1 to 12 in order on a phone
         with cols[i % 2].container(border=True):
             st.markdown(f"**{n[1:]}. {name}**")
             if len(cells) == 3 and len(cells[0]) == 1: st.markdown(f"## {pretty(cells[0][0], cells[2][0])}")
@@ -192,7 +193,7 @@ def quality():
     f = d[d.rows_before != d.rows_after]
     fig = go.Figure(go.Waterfall(x=["Raw rows"] + [i.split(" (")[0] for i in f.issue] + ["Clean orders"], y=[340249, *(f.rows_after - f.rows_before), 0], measure=["absolute"] + ["relative"] * len(f) + ["total"],
         text=[f"{i:,}" for i in [340249, *(f.rows_after - f.rows_before), 316981]], textposition="outside", decreasing_marker_color=DAY, totals_marker_color=NIGHT, connector_line_color="#4a4f57", cliponaxis=False))
-    fig.update_yaxes(range=[300000, 345000]); fig.update_layout(title="Rows removed at each step (axis starts at 300,000)"); show(fig)
+    fig.update_yaxes(range=[300000, 345000]); fig.update_layout(title="Rows removed at each step"); show(fig); st.caption("The axis starts at 300,000.")
     N = st.column_config.NumberColumn
     st.table(pd.DataFrame({"Issue": d.issue, "Rows affected": d.rows_affected.map("{:,}".format), "Fix": d.fix, "Before": d.rows_before.map("{:,}".format), "After": d.rows_after.map("{:,}".format)}).set_index("Issue"))
     st.subheader("What if a step had been skipped?")
@@ -217,7 +218,7 @@ def bonus():
     st.subheader("Do night users order more during the day?")
     h = R["habit"]; d = pd.DataFrame([("Night customers", "8 weeks before", h["night_users_pre"]), ("Night customers", "8 weeks after", h["night_users_post"]), ("Everyone else", "8 weeks before", h["others_pre"]), ("Everyone else", "8 weeks after", h["others_post"])], columns=["who", "when", "n"])
     a, b = st.columns([3, 2])
-    with a: show(px.bar(d, x="who", y="n", color="when", barmode="group", text=d.n.round(2), title="Day orders per customer", labels={"n": "Day orders", "who": ""}, color_discrete_sequence=[GREY, NIGHT]).update_traces(textposition="outside", cliponaxis=False), 320)
+    with a: show(px.bar(d, x="who", y="n", color="when", barmode="group", text=d.n.map("{:.2f}".format), title="Day orders per customer", labels={"n": "Day orders", "who": ""}, color_discrete_sequence=[GREY, NIGHT]).update_traces(textposition="outside", cliponaxis=False), 320)
     with b:
         st.write(f"No. Their day orders stayed flat, and the gap against everyone else is {rs(h['did'], 2).replace('₹', '')} orders (95% CI {h['lo']:.2f} to {h['hi']:.2f}).")
         r = out("night_retention").set_index("experiment_group").came_back_pct
