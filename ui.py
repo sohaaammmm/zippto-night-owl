@@ -1,5 +1,7 @@
 """Look and feel for the dashboard: colours, page styles and the small SVG drawings. No numbers are decided here."""
-import base64, math
+import base64, functools, io, math
+
+from PIL import Image, ImageDraw
 
 NIGHT, DAY, BAD, GOOD, GREY = "#2fc8d6", "#cfdc4e", "#f0623f", "#2fc8d6", "#6b727c"
 LINE, PANEL, MUTED = "#2a2d32", "#141619", "#9aa1ab"
@@ -21,12 +23,12 @@ CSS = f"""<style>
 .pan.hot{{border-color:#1d7f89;background:linear-gradient(180deg,{PANEL} 45%,#0d3f46 100%)}}
 .tag{{position:absolute;left:-1px;top:-1px;z-index:1;font:500 12px/1 'JetBrains Mono',monospace;letter-spacing:.06em;padding:6px 9px;background:#22252a;color:#c9ced5}}
 .tag.bad{{background:#4a1d13;color:#ff9a80}}.tag.good{{background:{NIGHT};color:#06262a}}
-.hero{{display:grid;grid-template-columns:minmax(200px,230px) 1fr;gap:32px;align-items:center;padding:14px 28px}}
-.big{{font-size:44px;font-weight:300;letter-spacing:-.02em;line-height:1.1}}.duo{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 24px;margin:18px 0}}.big,.nw{{white-space:nowrap}}
+.hero>div:first-child{{flex:1 1 230px;max-width:330px;margin:0 auto}}.hero>div:last-child{{flex:1.6 1 400px;min-width:0}}.hero{{display:flex;flex-wrap:wrap;gap:26px;align-items:center;padding:22px 28px 18px 22px}}
+.big{{font-size:41px;font-weight:300;letter-spacing:-.02em;line-height:1.1}}.duo{{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:16px 14px;margin:18px 0}}.big,.nw{{white-space:nowrap}}
 .mut{{color:{MUTED};font-size:14px}}.neg{{color:{BAD}}}.pos{{color:{NIGHT}}}.neg,.pos{{white-space:nowrap}}
 .foot{{border-top:1px solid #1d7f89;padding:11px 28px;font-size:14px;color:#b9d9dc}}
 .pair{{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}}
-.half{{display:grid;grid-template-columns:130px 1fr;align-items:center}}.half>div:nth-child(2){{padding:34px 8px 10px 14px}}.half>div:last-child{{padding:26px 16px 18px;border-left:1px solid {LINE};align-self:stretch;display:flex;flex-direction:column;justify-content:center}}
+.half{{display:grid;grid-template-columns:160px 1fr;align-items:center}}.half>div:nth-child(2){{padding:32px 8px 10px 12px}}.half>div:last-child{{padding:26px 16px 18px;border-left:1px solid {LINE};align-self:stretch;display:flex;flex-direction:column;justify-content:center}}
 .half b,.rail b{{font-weight:500}}
 .sec{{font-size:20px;font-weight:300;margin:14px 0 10px}}
 .scroll{{overflow-x:auto}}.ht{{width:100%;border-collapse:collapse;min-width:520px}}.ht th{{text-align:left;font:400 12px 'JetBrains Mono',monospace;letter-spacing:.06em;color:{MUTED};padding:12px 14px}}.ht td{{border-top:1px solid {LINE};padding:8px 14px;vertical-align:middle}}
@@ -45,12 +47,17 @@ CSS = f"""<style>
 .chk{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}}.chk .pan{{margin:0;padding:12px 14px;display:grid;grid-template-columns:62px 1fr;gap:0 12px;align-items:center}}.chk .act{{grid-row:span 2;text-align:center;padding:3px 0}}.chk b{{font-weight:500}}.act.pass{{color:{NIGHT};border-color:#1d7f89}}.act.watch{{color:#e3ee7d;border-color:{DAY}}}
 .card{{display:flex;flex-direction:column;gap:14px}}.card .qh{{font-size:20px}}
 @media(max-width:1000px){{.glance{{grid-template-columns:1fr}}.glance>div{{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 16px}}.glance>div+div{{border-left:0;border-top:1px solid {LINE}}}.glance b{{font-size:15px;text-align:right;margin:0}}}}
-@media(max-width:700px){{.hero{{grid-template-columns:1fr;padding:38px 18px 16px}}.hero .orb{{max-width:260px;margin:auto}}.foot{{padding:11px 18px}}.half{{grid-template-columns:104px 1fr}}.big{{font-size:36px}}}}
-.orb{{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden}}.orb img{{position:absolute;inset:0;animation:turn 90s linear infinite}}.orb img+img{{animation:turn 60s linear infinite reverse}}
+@media(max-width:700px){{.hero{{padding:38px 18px 16px}}.hero>div:last-child{{flex-basis:100%}}.foot{{padding:11px 18px}}.half{{grid-template-columns:104px 1fr}}.big{{font-size:36px}}}}
+.orb{{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden}}.orb img,.spin{{position:absolute;inset:0}}
+.spin{{animation:turn 70s linear infinite;will-change:transform}}.spin+.spin{{animation-duration:110s}}.spin.back{{animation:turn 90s linear infinite reverse}}
+.spin img+img{{will-change:opacity;animation:twinkle 3.2s ease-in-out infinite alternate}}.spin+.spin img+img{{animation-delay:-1.7s;animation-duration:4.1s}}
+.orb>b{{position:absolute;inset:26%;border-radius:50%;background:radial-gradient(circle,rgba(120,240,250,.34),rgba(47,200,214,.12) 45%,transparent 70%);animation:breathe 4s ease-in-out infinite alternate}}
 .orb i{{position:absolute;inset:4%;border:1px solid {NIGHT};border-radius:50%;opacity:0;animation:pulse 5s ease-out infinite}}.orb i+i{{animation-delay:2.5s}}
 @keyframes turn{{to{{transform:rotate(360deg)}}}}
+@keyframes twinkle{{from{{opacity:.05}}to{{opacity:1}}}}
+@keyframes breathe{{from{{opacity:.45;transform:scale(.8)}}to{{opacity:1;transform:scale(1.15)}}}}
 @keyframes pulse{{0%{{transform:scale(.05);opacity:.7}}100%{{transform:scale(1);opacity:0}}}}
-@media(prefers-reduced-motion:reduce){{.orb img,.orb i{{animation:none!important}}}}
+@media(prefers-reduced-motion:reduce){{.orb *{{animation:none!important}}}}
 </style>"""
 
 
@@ -60,16 +67,42 @@ def img(svg, alt, style="width:100%"):
     return f'<img alt="{alt}" style="display:block;{style}" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}">'
 
 
-def burst(nights, need, label, lines=True):
-    """One dot per store per night. Distance from the centre is that night's orders; the ring is break-even.
-    The page turns it slowly, which never changes a dot's distance from the centre."""
-    top, n, o, k = max(66, max(v for v in nights)), len(nights), [], 92 / max(66, max(nights))
-    for i, v in enumerate(nights):
-        a = 2 * math.pi * i / n - math.pi / 2; x, y, win = 100 + k * v * math.cos(a), 100 + k * v * math.sin(a), v >= need
-        if win and lines: o.append(f'<line x1="100" y1="100" x2="{x:.1f}" y2="{y:.1f}" stroke="{NIGHT}" stroke-opacity=".22" stroke-width=".5"/>')
-        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{1.25 if win else .95}" fill="{NIGHT if win else "#d5dae0"}" fill-opacity="{1 if win else .6}"/>')
-    ring = f'<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="{k * need:.1f}" fill="none" stroke="{DAY}" stroke-width=".9" stroke-dasharray="3 3"/></svg>'
-    return f'<div class="orb">{img(f"""<svg viewBox="0 0 200 200">{"".join(o)}</svg>""", label)}{img(ring, "")}<i></i><i></i></div>'
+def layer(px, draw_on, alt=""):
+    """Draw at double size, shrink for smooth edges, and return a small picture. Browsers can spin a ready-made
+    picture smoothly, but would redraw hundreds of vector dots for every frame."""
+    im = Image.new("RGBA", (px * 2, px * 2), (47, 200, 214, 0)); draw_on(ImageDraw.Draw(im), px / 100)
+    buf = io.BytesIO(); im.resize((px, px), Image.LANCZOS).save(buf, "WEBP", quality=82, method=4)
+    return f'<img alt="{alt}" style="display:block;width:100%" src="data:image/webp;base64,{base64.b64encode(buf.getvalue()).decode()}">'
+
+
+@functools.lru_cache(maxsize=16)
+def burst(nights, need, label, px=640):
+    """One dot per store per night, joined to the centre by a curved thread. Distance from the centre is that
+    night's orders; the dashed ring is break-even. Two halves turn at different speeds and some dots twinkle,
+    but nothing changes a dot's distance from the centre."""
+    n, k, halves, big = len(nights), 92 / max(66, max(nights)), [], 1 if px > 400 else 1.35
+    pts = [(2 * math.pi * i / n - math.pi / 2, k * v, v >= need) for i, v in enumerate(nights)]
+    at = lambda a, r, s: ((100 + r * math.cos(a)) * s, (100 + r * math.sin(a)) * s)
+    def dot(d, x, y, r, col): d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+    for part in (0, 1):
+        mine = pts[part::2]
+        def base(d, s):
+            for a, r, win in mine:
+                (x0, y0), (cx, cy), (x1, y1) = (100 * s, 100 * s), at(a - .55, r * .55, s), at(a, r, s); last = (x0, y0)
+                for m in range(1, 15):
+                    u = m / 14; now = ((1 - u) ** 2 * x0 + 2 * u * (1 - u) * cx + u * u * x1, (1 - u) ** 2 * y0 + 2 * u * (1 - u) * cy + u * u * y1); f = min(1, u * r / 40)
+                    d.line((*last, *now), fill=(int(190 - 143 * f), int(245 - 45 * f), int(250 - 36 * f), int(150 - 95 * f)), width=max(1, round(.3 * s * big))); last = now
+            for a, r, win in mine: dot(d, *at(a, r, s), (1.35 if win else 1) * s * big, (47, 200, 214, 255) if win else (233, 237, 241, 205))
+        def stars(d, s):
+            chosen = [p for i, p in enumerate(mine) if i % 4 == 0]
+            for size, alpha in ((3.6, 28), (2.7, 60)):
+                for a, r, win in chosen: dot(d, *at(a, r, s), size * s * big, (47, 200, 214, alpha))
+            for a, r, win in chosen: dot(d, *at(a, r, s), 1.6 * s * big, (168, 246, 255, 255) if win else (255, 255, 255, 255))
+        halves.append(f'<div class="spin">{layer(px, base, "" if part else label)}{layer(px, stars)}</div>')
+    def ring(d, s):
+        r = k * need
+        for g in range(72): d.arc((*((100 - r) * s,) * 2, *((100 + r) * s,) * 2), g * 5, g * 5 + 2.6, fill=(207, 220, 78, 255), width=round(.9 * s * big))
+    return f'<div class="orb"><b></b>{"".join(halves)}<div class="spin back">{layer(px, ring)}</div><i></i><i></i></div>'
 
 
 def dial(p):

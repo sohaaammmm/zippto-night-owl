@@ -47,7 +47,7 @@ def decision():
     t = q("SELECT avg(margin) m, avg(variable_margin) vm, avg(store_cost) sc FROM orders WHERE is_night AND since_launch").iloc[0]
     day = q("SELECT avg(margin) m FROM orders WHERE NOT is_night AND since_launch").m[0]
     sn = q("SELECT city, order_date, store_id, count(*) n FROM orders WHERE is_night AND since_launch GROUP BY ALL ORDER BY order_date, store_id")
-    c = q("SELECT city, avg(margin) m, count(*) n, count(*) / count(DISTINCT (store_id, order_date)) per, 100 * per * avg(variable_margin) / 2300 pct FROM orders WHERE is_night AND since_launch GROUP BY 1 ORDER BY m DESC")
+    c = q("SELECT city, avg(margin) m, count(*) n, count(*) / count(DISTINCT (store_id, order_date)) per, 100 * per * avg(variable_margin) / 2300 pct, 100 * avg((delivered_minutes <= promised_minutes)::INT) ot FROM orders WHERE is_night AND since_launch GROUP BY 1 ORDER BY m DESC")
     need, w, s = R["policy"]["breakeven_now"], out("weekly_lift"), out("city_scenarios").set_index("city")
     e, v = out("experiment").set_index("metric"), out("revenue").set_index("metric")
     hb, back, plan = out("night_habit").set_index("experiment_group"), out("night_retention").set_index("experiment_group").came_back_pct, out("plan").set_index("cities")
@@ -59,47 +59,57 @@ def decision():
     glance = [("Is it profitable?", "No, burning cash"), ("Does free delivery add orders?", "Yes, but it fades"), ("Is a habit forming?", "At night yes, by day no"), ("Does free earn more revenue?", f"No, {abs(kept.lift_pct):.1f}% less"), ("Continue, modify or stop?", "Modify")]
     st.html('<div class="no"><div class="glance">' + "".join(f"<div><span>{a}</span><b>{b}</b></div>" for a, b in glance) + "</div></div>")
 
-    st.html(f'''<div class="no"><h2 class="qh">1. Is midnight delivery profitable or burning cash?</h2><p class="ans"><b>Burning cash.</b> A night order makes {rs(t.vm, 2)} after rider and packaging, then the night store costs {rs(t.sc, 2)}.</p>
-<div class="pan hot" style="margin:0"><div class="hero"><div>{ui.burst(sn.n.tolist(), need, "Every store-night since launch, by number of orders")}</div>
-<div><div class="duo"><div><div class="big neg">{rs(t.m, 2)}</div><span class="mut">Margin per night order. Day earns {rs(day, 2)}</span></div><div><div class="big neg">{lakh(R["policy"]["actual"])}</div><span class="mut">Night result over 8 weeks</span></div></div>
+    left, right = st.columns([2.6, 1], gap="medium")
+    with left:
+        small = lambda tag, kind, cities, text: f'<div class="pan half"><span class="tag {kind}">{tag}</span><div>{ui.burst(tuple(sn[sn.city.isin(cities)].n), need, "Orders per store each night in " + " and ".join(cities), 320)}</div><div><b>{" and ".join(cities)}</b><span class="mut">{text}</span></div></div>'
+        st.html(f'''<div class="no"><div class="pan hot"><span class="tag bad">LOSING MONEY</span><div class="hero"><div>{ui.burst(tuple(sn.n), need, "Every store-night since launch, by number of orders")}</div>
+<div><div style="font-size:18px;font-weight:300">Night service, midnight to 4 AM</div><div class="duo"><div><div class="big neg">{rs(t.m, 2)}</div><span class="mut">Margin per night order. Day earns {rs(day, 2)}</span></div><div><div class="big neg">{lakh(R["policy"]["actual"])}</div><span class="mut">Night result over 8 weeks</span></div></div>
 <div class="duo"><div><div class="big">{sn.n.mean():.0f}</div><span class="mut">Orders per store each night</span></div><div><div class="big">{need:.0f}</div><span class="mut">Orders needed to break even today</span></div></div></div></div>
-<div class="foot">Each dot is one store on one night. Further out means more orders. {(sn.n >= need).sum()} of {len(sn)} reached the dashed break-even ring.</div></div></div>''')
-    st.html(ui.do("run nights only where a store can fill up", f"Each order already covers its rider and packaging. What's missing is enough orders per store to cover the store cost. Once everyone pays the fee, a store needs about {fee_need:.0f} orders a night, not {need:.0f}."))
-    st.page_link(PG["economics"], label="See where the money goes on each order", icon=":material/arrow_forward:")
-    st.space("small")
+<div class="foot">Each dot is one store on one night. Further out means more orders. {(sn.n >= need).sum()} of {len(sn)} reached the dashed break-even ring.</div></div>
+<div class="pair">{small("KEEP", "good", keep, f"With the ₹25 fee, these two make <span class='nw'>{lakh(p.value)}</span> over 8 weeks.")}{small("PAUSE", "bad", stop, f"Even with the fee, these two lose <span class='nw'>{lakh(-off.net_4_stores.sum())}</span> over 8 weeks. Trial one store each before leaving for good.")}</div>
+<div class="sec">City health</div><div class="pan scroll" style="margin:0"><table class="ht"><tr><th>CITY</th><th>BREAK-EVEN</th><th>DECISION</th><th>MARGIN</th><th>ORDERS A NIGHT</th><th>ON TIME</th><th>WITH THE FEE</th></tr>
+{"".join(f'<tr><td>{r.city}</td><td>{ui.dial(r.pct)}</td><td><span class="act nw">{"Keep, charge fee" if r.city in keep else "Pause, then trial"}</span></td><td class="{sign(r.m)}">{rs(r.m, 2)}</td><td class="nw">{r.per:.0f} per store</td><td>{r.ot:.1f}%</td><td class="{sign(s.net_4_stores[r.city])}">{lakh(s.net_4_stores[r.city])}</td></tr>' for r in c.itertuples())}</table></div>
+<p class="mut">The dial shows orders per store as a share of what that city needs to cover its night store cost today. The last column is the 8-week result once everyone pays the fee.</p></div>''')
+    with right:
+        trace = [("", f"A night order leaves {rs(t.vm, 2)} after rider and packaging"), ("", f"Night store cost takes {rs(t.sc, 2)}"), ("bad", f"Result: {rs(t.m, 2)} on the average night order"), ("bad", f"Free delivery needed {be:.0f}% more orders. It averaged {e.lift_pct.night_orders:.1f}%"), ("win", "Charge the fee and keep the two busier cities")]
+        al = out("unusual_days").iloc[-1]
+        st.html(f'''<div class="no"><div class="pan rail"><h3>Free delivery lift by week</h3>{ui.steps(w.week_no.tolist(), w.lift_pct.tolist())}
+<div class="tri"><div><small class="lab">Best</small><span>{w.lift_pct.max():.0f}%</span></div><div><small class="lab">Average</small><span>{e.lift_pct.night_orders:.1f}%</span></div><div><small class="lab">Needed</small><span class="neg">{be:.0f}%</span></div></div></div>
+<div class="pan rail"><h3>Reasoning trace</h3>{"".join(f'<div class="tr {k}"><i>{i:02d}</i><p>{x}</p></div>' for i, (k, x) in enumerate(trace, 1))}</div>
+<div class="pan rail" style="margin:0"><h3>Latest alert</h3><div class="tr bad" style="grid-template-columns:52px 1fr"><i>{pd.Timestamp(al.date):%d %b}</i><p>Night orders fell to {al.value:.0f}. The usual was {al.usual:.0f}</p></div></div></div>''')
+        st.page_link(PG["weekly"], label="Open the weekly report", icon=":material/summarize:")
+        st.page_link(PG["planner"], label="Test your own plan", icon=":material/tune:")
+        with open("docs/cfo_memo.pdf", "rb") as f: st.download_button("Download the CFO memo (PDF)", f.read(), "cfo_memo.pdf", icon=":material/download:", width="stretch")
+    st.subheader("Five questions, five decisions")
 
     def card(col, head, answer, body, act, why, page, label):
         with col.container(border=True, height="stretch"):
             st.html(f'<div class="no card"><div><h2 class="qh">{head}</h2><p class="ans">{answer}</p>{body}</div></div>'); st.html(ui.do(act, why)); st.page_link(PG[page], label=label, icon=":material/arrow_forward:")
     a, b = st.columns(2, gap="medium")
-    card(a, "2. Does free delivery increase order frequency?", f"<b>Yes, but it wears off.</b> Night customers ordered {per.free:.2f} times with free delivery and {per.control:.2f} times when paying. It didn't clearly bring in new people.",
-        f'''<p class="mut" style="margin:0 0 6px">Extra night orders per user, by week</p>{ui.steps(w.week_no.tolist(), w.lift_pct.tolist())}<div class="tri"><div><small class="lab">Best week</small><span>{w.lift_pct.max():.0f}%</span></div><div><small class="lab">Average</small><span>{e.lift_pct.night_orders:.1f}%</span></div><div><small class="lab">Needed</small><span class="neg">{be:.0f}%</span></div></div>''',
+    card(a, "1. Is midnight delivery profitable or burning cash?", f"<b>Burning cash.</b> Each order covers its rider and packaging, but not its share of the night store cost.",
+        ui.bars([("What a night order makes after rider and packaging", rs(t.vm, 2), 100 * t.vm / t.sc, NIGHT), ("Night store cost per order", rs(t.sc, 2), 100, BAD)]),
+        "run nights only where a store can fill up", f"Once everyone pays the fee, a store needs about {fee_need:.0f} orders a night to break even, not {need:.0f}.", "economics", "See where the money goes on each order")
+    card(b, "2. Does free delivery increase order frequency?", f"<b>Yes, but it wears off.</b> Night customers ordered {per.free:.2f} times with free delivery and {per.control:.2f} times when paying. It didn't clearly bring in new people.",
+        ui.bars([("Night orders per night customer, free delivery", f"{per.free:.2f}", 100, NIGHT), ("Night orders per night customer, paying ₹25", f"{per.control:.2f}", 100 * per.control / per.free, GREY)]),
         "end the free delivery offer", f"It needed {be:.0f}% more orders to pay for the waived ₹25 fee. Even its best week fell well short.", "experiment", "See the experiment")
-    card(b, "3. Are users developing a repeat-order habit?", f"<b>At night, yes. By day, no.</b> Most come back, but only a quarter order in half the weeks or more. Their day orders didn't grow: {h['night_users_pre']:.2f} each before launch, {h['night_users_post']:.2f} after.",
+    a, b = st.columns(2, gap="medium")
+    card(a, "3. Are users developing a repeat-order habit?", f"<b>At night, yes. By day, no.</b> Most come back, but only a quarter order in half the weeks or more. Their day orders didn't grow: {h['night_users_pre']:.2f} each before launch, {h['night_users_post']:.2f} after.",
         ui.bars([("Night customers who ordered 2 or more times", f"{hb.ordered_twice_pct['all']:.0f}%", hb.ordered_twice_pct["all"], NIGHT), ("New customers back within 28 days, free delivery", f"{back.free_delivery:.0f}%", back.free_delivery, NIGHT), ("New customers back within 28 days, paying ₹25", f"{back.control:.0f}%", back.control, NIGHT), ("Ordered at night in 4 or more of the 8 weeks", f"{hb.four_weeks_pct['all']:.0f}%", hb.four_weeks_pct["all"], GREY)]),
         "charge for the habit, don't subsidise it", f"{back.control:.0f}% of paying customers came back anyway. Nights must pay for themselves, because they aren't bringing in extra day orders.", "customers", "See customers and habits")
-    st.space("small")
-
-    st.html(f'''<div class="no"><h2 class="qh">4. Does the experiment create incremental revenue compared with users who pay delivery fees?</h2><p class="ans"><b>Customers spend more, but Zippto keeps less.</b> Averages per assigned user over 8 weeks, night orders only.</p>
-<div class="pair"><div class="pan rail" style="margin:0"><h3>What customers spent (GMV)</h3>{ui.bars([("Free delivery", rs(gm.free, 2), 100, NIGHT), ("Paying ₹25", rs(gm.control, 2), 100 * gm.control / gm.free, GREY)])}<p style="margin:0"><span class="pos">+{rs(gm["diff"], 2)}</span> per user <span class="mut">(95% range <span class="nw">+{rs(gm.lo, 2)}</span> to <span class="nw">+{rs(gm.hi, 2)}</span>)</span></p></div>
-<div class="pan rail" style="margin:0"><h3>What Zippto kept (net revenue)</h3>{ui.bars([("Free delivery", rs(kept.free, 2), 100 * kept.free / kept.control, NIGHT), ("Paying ₹25", rs(kept.control, 2), 100, GREY)])}<p style="margin:0"><span class="neg">{rs(kept["diff"], 2)}</span> per user <span class="mut">(95% range <span class="nw">{rs(kept.lo, 2)}</span> to <span class="nw">{rs(kept.hi, 2)}</span>)</span></p></div></div></div>''')
-    st.html(ui.do("judge night offers on net revenue and margin, not on GMV", f"Net revenue is 22% of goods sold plus the fee. The extra orders brought in less than the fees given up. After rider and packaging, each free-delivery user was worth {rs(-v['diff'].night_margin, 2)} less."))
-    st.page_link(PG["experiment"], label="See the experiment", icon=":material/arrow_forward:")
+    card(b, "4. Does the experiment create incremental revenue compared with users who pay delivery fees?", "<b>Customers spend more, but Zippto keeps less.</b> Averages per assigned user over 8 weeks, night orders only.",
+        f'''{ui.bars([("Spent (GMV), free delivery", rs(gm.free, 2), 100, NIGHT), ("Spent (GMV), paying ₹25", rs(gm.control, 2), 100 * gm.control / gm.free, GREY)])}<p style="margin:0 0 16px"><span class="pos">+{rs(gm["diff"], 2)}</span> per user <span class="mut">(95% range <span class="nw">+{rs(gm.lo, 2)}</span> to <span class="nw">+{rs(gm.hi, 2)}</span>)</span></p>
+{ui.bars([("Kept (net revenue), free delivery", rs(kept.free, 2), 100 * kept.free / kept.control, NIGHT), ("Kept (net revenue), paying ₹25", rs(kept.control, 2), 100, GREY)])}<p style="margin:0"><span class="neg">{rs(kept["diff"], 2)}</span> per user <span class="mut">(95% range <span class="nw">{rs(kept.lo, 2)}</span> to <span class="nw">{rs(kept.hi, 2)}</span>)</span></p>''',
+        "judge night offers on what Zippto keeps", f"Net revenue is 22% of goods sold plus the fee. The extra orders brought in less than the fees given up. After rider and packaging, each free-delivery user was worth {rs(-v['diff'].night_margin, 2)} less.", "experiment", "See the experiment")
     st.space("small")
 
     opts = [("Continue", "Carry on as today", R["policy"]["actual"], "Loses money every week"), ("Modify", "Charge ₹25 and run Bengaluru and Mumbai only", p.value, f"95% range {lakh(p.lo)} to {lakh(p.hi)}"), ("Discontinue", "Close nights in all four cities", 0, "Ends the loss, but gives up the two cities that can cover their costs together")]
     st.html(f'''<div class="no"><h2 class="qh">5. Should Zippto continue, modify or discontinue midnight delivery?</h2><p class="ans"><b>Modify it.</b> It stops the loss and still serves customers in the two busiest cities.</p>
 <div class="three">{"".join(f'<div class="pan rail{" pick" if n == "Modify" else ""}"><h3>{n}{" (recommended)" if n == "Modify" else ""}</h3><div class="big {sign(x) if x else ""}">{lakh(x) if x else "₹0"}</div><p>{d}</p><span class="mut">{y}</span></div>' for n, d, x, y in opts)}</div>
-<div class="pan scroll" style="margin:0"><table class="ht"><tr><th>CITY</th><th>DECISION</th><th>8 WEEKS WITH THE FEE</th><th>MARGIN TODAY</th><th>BREAK-EVEN TODAY</th></tr>
-{"".join(f'<tr><td>{r.city}</td><td><span class="act">{"Keep, charge the fee" if r.city in keep else "Pause, then trial one store"}</span></td><td class="{sign(s.net_4_stores[r.city])}">{lakh(s.net_4_stores[r.city])}</td><td class="{sign(r.m)}">{rs(r.m, 2)}</td><td>{ui.dial(r.pct)}</td></tr>' for r in c.itertuples())}</table></div>
-<p class="mut">The dial shows orders per store as a share of what that city needs to cover its night store cost. Option values cover 8 weeks and assume everyone orders like the group that paid the fee.</p></div>''')
+<p class="mut" style="margin:0">Values cover 8 weeks and assume everyone orders like the group that paid the fee.</p></div>''')
     st.html(ui.do(f"keep a night store open only if it averages {fee_need:.0f} orders a night", f"That is break-even with the fee. Bengaluru should reach {two.orders_per_night.Bengaluru / 4:.0f} and Mumbai just under {two.orders_per_night.Mumbai / 4:.0f}, so watch Mumbai. Gurugram and Hyderabad would manage about {off.orders_per_night.mean() / 4:.0f} each with four stores, but a single store could pass if it kept under half of the city's orders."))
     st.subheader("What to do next")
     st.markdown(f"1. **Now:** charge the ₹25 fee on every night order, and pause Gurugram and Hyderabad.\n2. **Next 8 weeks:** close one night store each in Bengaluru and Mumbai as a pilot. If every order moves to the other stores, the plan is worth {lakh(two.net_3_stores.sum())} instead of {lakh(p.value)}.\n3. **Then:** trial one night store each in Gurugram and Hyderabad before leaving for good.")
     st.caption(f"The recommended plan is close to break-even, not a big profit. Counting refunds would take off about {lakh(p.refunds)}. The larger gain depends on the store pilot.")
-    x, y = st.columns(2)
-    x.page_link(PG["planner"], label="Try your own plan in the simulator", icon=":material/arrow_forward:")
-    with open("docs/cfo_memo.pdf", "rb") as f: y.download_button("Download the CFO memo (PDF)", f.read(), "cfo_memo.pdf", icon=":material/download:", width="stretch")
     st.subheader("Explore the evidence")
     tiles = [("experiment", "Is the test fair, and what changed?"), ("economics", "Where the money goes"), ("customers", "Groups, habits and value"), ("places", "Where and when nights work"), ("planner", "Test your own plan"), ("weekly", "Week by week, with alerts"), ("explore", "Filter every order"), ("answers", "The 12 business questions")]
     for i in range(0, 8, 4):
