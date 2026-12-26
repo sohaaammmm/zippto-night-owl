@@ -6,7 +6,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 import ui
-if getattr(ui, "VERSION", 0) != 2: importlib.reload(ui)  # Streamlit Cloud can keep an old ui.py in memory after an update
+if getattr(ui, "VERSION", 0) != 3: importlib.reload(ui)  # Streamlit Cloud can keep an old ui.py in memory after an update
 from ui import NIGHT, DAY, BAD, GOOD, GREY
 
 st.set_page_config("Zippto Night Owl", "🌙", layout="wide")

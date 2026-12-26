@@ -107,10 +107,10 @@ def burst(nights, need, label, px=640):
     return f'<div class="orb"><b></b>{"".join(halves)}<div class="spin back">{layer(px, ring)}</div><i></i><i></i></div>'
 
 
-VERSION = 2  # raise this with every change here: app.py uses it to notice an old copy still in the server's memory
+VERSION = 3  # raise this with every change here: app.py uses it to notice an old copy still in the server's memory
 
 # Moves the stars in every chart. Animating a chart's own dots makes the browser redraw the whole chart (about 2 frames a
-# second), so this draws them on see-through pictures above it. Small stars and their trails circle inside their bar, sparks
+# second), so this draws them on see-through pictures above it (but below titles and the box of numbers that opens on a tap). Small stars and their trails circle inside their bar, sparks
 # run along lines, and the bright stars that mark the values only glow: they never move. Without it, charts show in full, still.
 TWINKLE = """<script>
 if (!window.nightOwlStars && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -118,7 +118,7 @@ if (!window.nightOwlStars && !matchMedia('(prefers-reduced-motion: reduce)').mat
   const layer = (box, main, cls) => {
     const pic = document.createElement('canvas'), k = innerWidth < 768 ? 1.25 : Math.min(window.devicePixelRatio || 1, 2), w = main.clientWidth, h = main.clientHeight;
     pic.className = cls; pic.width = w * k; pic.height = h * k; pic.style.width = w + 'px'; pic.style.height = h + 'px'; pic.setAttribute('aria-hidden', 'true');
-    box.appendChild(pic); const p = pic.getContext('2d'); p.setTransform(k, 0, 0, k, 0, 0); return [pic, p, w, h, k];
+    box.insertBefore(pic, box.querySelectorAll('.main-svg')[1] || null); const p = pic.getContext('2d'); p.setTransform(k, 0, 0, k, 0, 0); return [pic, p, w, h, k];
   };
   const dot = (p, x, y, r) => { p.beginPath(); p.arc(x, y, r, 0, 7); p.fill(); };
   const setUp = (box, main, dots) => {
