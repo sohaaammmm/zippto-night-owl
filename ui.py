@@ -17,7 +17,7 @@ CSS = f"""<style>
 [data-testid=stMetricLabel] p,.lab{{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:{MUTED}}}
 [data-testid=stMetricLabel] *,[data-testid=stMetricValue] *{{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}}
 [data-testid=stPlotlyChart]{{border:1px solid {LINE};border-radius:2px;background:radial-gradient(120% 70% at 50% 108%,rgba(29,127,137,.34),transparent 70%),{PANEL}}}
-.stElementContainer:has(.stHtml script){{position:absolute}}[data-testid=stPlotlyChart],[data-testid=stPlotlyChart] *{{scrollbar-width:none}}.starlight{{position:absolute;left:0;top:0;pointer-events:none;will-change:opacity;animation:startwinkle 1.7s ease-in-out infinite alternate}}.starlight.s2{{animation-duration:2.3s;animation-delay:-1.1s}}.starlight.s3{{animation-duration:3.1s;animation-delay:-2s}}@keyframes startwinkle{{from{{opacity:0}}to{{opacity:1}}}}
+.stElementContainer:has(.stHtml script){{position:absolute}}[data-testid=stPlotlyChart],[data-testid=stPlotlyChart] *{{scrollbar-width:none}}.starmove{{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}}.starlight{{position:absolute;left:0;top:0;pointer-events:none;will-change:opacity;animation:startwinkle 1.7s ease-in-out infinite alternate}}.starlight.s2{{animation-duration:2.3s;animation-delay:-1.1s}}.starlight.s3{{animation-duration:3.1s;animation-delay:-2s}}@keyframes startwinkle{{from{{opacity:0}}to{{opacity:1}}}}
 [data-testid=stTable] thead th{{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:400;color:{MUTED}}}
 [data-testid=stAlertContainer]{{background:{PANEL};border:1px solid {LINE};border-left:2px solid {DAY};color:#e6e9ed}}
 .no{{color:#e6e9ed;font-size:15px;line-height:1.5}}.no *{{box-sizing:border-box}}
@@ -44,7 +44,7 @@ CSS = f"""<style>
 .glance span{{display:block;color:{MUTED};font-size:13px}}.glance b{{display:block;font-size:17px;font-weight:500;line-height:1.35;margin-top:2px}}
 .qh{{font-size:22px;font-weight:300;line-height:1.3;margin:0 0 2px}}.ans{{font-size:15px;margin:0 0 14px;color:#c9ced5}}.ans b{{font-weight:500;color:#e6e9ed}}
 .do{{border-left:2px solid {DAY};background:#22260f;padding:11px 16px;font-size:15px;line-height:1.5}}.do b{{display:block;font-weight:500;color:#e3ee7d}}
-.bar{{margin:0 0 12px;font-size:14px}}.bar p{{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px}}.bar p span:last-child{{white-space:nowrap}}.bar i{{display:block;height:8px;background:#1b1e22;border-radius:4px;margin-right:6px}}.bar i u{{display:block;height:100%;position:relative;border-radius:4px;background:radial-gradient(circle at 5px 3px,#fff 0 .8px,transparent 1.3px) 0 0/37px 8px,radial-gradient(circle at 12px 5px,rgba(255,255,255,.75) 0 .7px,transparent 1.2px) 0 0/23px 8px,linear-gradient(90deg,transparent,var(--c))}}.bar u::after{{content:'';position:absolute;right:-6px;top:-2px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,var(--c) 40%);box-shadow:0 0 12px 3px var(--c);animation:glow 3s ease-in-out infinite alternate}}@keyframes glow{{from{{opacity:.6}}to{{opacity:1}}}}
+.bar{{margin:0 0 12px;font-size:14px}}.bar p{{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px}}.bar p span:last-child{{white-space:nowrap}}.bar i{{display:block;height:8px;background:#1b1e22;border-radius:4px;margin-right:6px}}.bar i u{{display:block;height:100%;position:relative;border-radius:4px;background:linear-gradient(90deg,transparent,var(--c))}}.bar s{{position:absolute;inset:0;overflow:hidden;border-radius:4px}}.bar s::before,.bar s::after{{content:'';position:absolute;top:0;bottom:0;right:0;left:-296px;background:radial-gradient(circle at 143px 4px,#fff 0 1.1px,rgba(255,255,255,.3) 1.6px,transparent 2.6px) 0 0/148px 8px,linear-gradient(90deg,transparent 55%,rgba(255,255,255,.5) 96%,transparent 97%) 0 3.5px/148px 1px repeat-x;animation:stream 9s linear infinite}}.bar s::after{{background:radial-gradient(circle at 20px 6px,rgba(255,255,255,.8) 0 .7px,transparent 1.2px) 0 0/74px 8px,radial-gradient(circle at 53px 2px,rgba(255,255,255,.6) 0 .6px,transparent 1.1px) 0 0/74px 8px;animation-duration:15s}}@keyframes stream{{to{{transform:translateX(296px)}}}}.bar u::after{{content:'';position:absolute;right:-6px;top:-2px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,var(--c) 40%);box-shadow:0 0 12px 3px var(--c);animation:glow 3s ease-in-out infinite alternate}}@keyframes glow{{from{{opacity:.6}}to{{opacity:1}}}}
 .three{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}}.three p{{margin:6px 0 2px}}.pan.pick{{border-color:{DAY}}}
 .chk{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}}.chk .pan{{margin:0;padding:12px 14px;display:grid;grid-template-columns:62px 1fr;gap:0 12px;align-items:center}}.chk .act{{grid-row:span 2;text-align:center;padding:3px 0}}.chk b{{font-weight:500}}.act.pass{{color:{NIGHT};border-color:#1d7f89}}.act.watch{{color:#e3ee7d;border-color:{DAY}}}
 .card{{display:flex;flex-direction:column;gap:14px}}.card .qh{{font-size:20px}}
@@ -59,7 +59,7 @@ CSS = f"""<style>
 @keyframes twinkle{{from{{opacity:.05}}to{{opacity:1}}}}
 @keyframes breathe{{from{{opacity:.45;transform:scale(.8)}}to{{opacity:1;transform:scale(1.15)}}}}
 @keyframes pulse{{0%{{transform:scale(.05);opacity:.7}}100%{{transform:scale(1);opacity:0}}}}
-@media(prefers-reduced-motion:reduce){{.orb *,.starlight,.bar u::after{{animation:none!important}}}}
+@media(prefers-reduced-motion:reduce){{.orb *,.starlight,.bar u::after,.bar s::before,.bar s::after{{animation:none!important}}}}
 </style>"""
 
 
@@ -107,26 +107,78 @@ def burst(nights, need, label, px=640):
     return f'<div class="orb"><b></b>{"".join(halves)}<div class="spin back">{layer(px, ring)}</div><i></i><i></i></div>'
 
 
-# Brightens the stars in every chart. Fading a chart's own dots makes the browser redraw the whole chart (about 2 frames a
-# second), so this puts copies of them on three layers above it and only the layers fade. Without it, charts still show in full.
+VERSION = 2  # raise this with every change here: app.py uses it to notice an old copy still in the server's memory
+
+# Moves the stars in every chart. Animating a chart's own dots makes the browser redraw the whole chart (about 2 frames a
+# second), so this draws them on see-through pictures above it. Small stars and their trails circle inside their bar, sparks
+# run along lines, and the bright stars that mark the values only glow: they never move. Without it, charts show in full, still.
 TWINKLE = """<script>
-if (!window.nightOwlStars) window.nightOwlStars = setInterval(() => document.querySelectorAll('.js-plotly-plot .svg-container').forEach(box => {
-  const main = box.querySelector('.main-svg'), dots = main ? [...main.querySelectorAll('.scatterlayer path.point')] : [];
-  const seen = main ? main.getAttribute('width') + '|' + main.getAttribute('height') + dots.map(d => d.getAttribute('transform')).join() : '';
-  if (box.nightOwlSeen === seen) return;
-  box.nightOwlSeen = seen; box.querySelectorAll('.starlight').forEach(s => s.remove());
-  [1, 2, 3].forEach(n => {
-    const mine = dots.filter(d => d.style.opacity === '0.9' + n); if (!mine.length) return;
-    const pic = document.createElement('canvas'), p = pic.getContext('2d'), k = window.devicePixelRatio || 1, w = main.clientWidth, h = main.clientHeight, m = mine[0].parentNode.getCTM();
-    pic.className = 'starlight s' + n; pic.width = w * k; pic.height = h * k; pic.style.width = w + 'px'; pic.style.height = h + 'px'; pic.setAttribute('aria-hidden', 'true');
-    mine.forEach(d => {
-      const at = d.transform.baseVal.consolidate().matrix, r = d.getBBox().width / 2, look = getComputedStyle(d);
-      p.setTransform(k, 0, 0, k, 0, 0); p.globalAlpha = look.fillOpacity; p.fillStyle = p.shadowColor = look.fill; p.shadowBlur = 7 * k;
-      p.beginPath(); p.arc(at.e + m.e, at.f + m.f, r, 0, 7); p.fill();
+if (!window.nightOwlStars && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const scenes = new Set(), size = c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  const layer = (box, main, cls) => {
+    const pic = document.createElement('canvas'), k = innerWidth < 768 ? 1.25 : Math.min(window.devicePixelRatio || 1, 2), w = main.clientWidth, h = main.clientHeight;
+    pic.className = cls; pic.width = w * k; pic.height = h * k; pic.style.width = w + 'px'; pic.style.height = h + 'px'; pic.setAttribute('aria-hidden', 'true');
+    box.appendChild(pic); const p = pic.getContext('2d'); p.setTransform(k, 0, 0, k, 0, 0); return [pic, p, w, h, k];
+  };
+  const dot = (p, x, y, r) => { p.beginPath(); p.arc(x, y, r, 0, 7); p.fill(); };
+  const setUp = (box, main, dots) => {
+    const m = main.querySelector('.scatterlayer').getCTM(), at = d => { const q = d.transform.baseVal.consolidate().matrix; return [q.e + m.e, q.f + m.f]; };
+    [1, 2, 3].forEach(n => {
+      const mine = dots.filter(d => d.style.opacity === '0.9' + n); if (!mine.length) return;
+      const [, p, , , k] = layer(box, main, 'starlight s' + n);
+      mine.forEach(d => { const look = getComputedStyle(d); p.globalAlpha = look.fillOpacity; p.fillStyle = p.shadowColor = look.fill; p.shadowBlur = 7 * k; dot(p, ...at(d), d.getBBox().width / 2); });
     });
-    box.appendChild(pic);
-  });
-}), 400);
+    const lines = [...main.querySelectorAll('.scatterlayer path.js-line')], trails = lines.filter(l => parseFloat(l.style.strokeWidth) === 0.6), ends = [];
+    trails.forEach(l => { const v = (l.getAttribute('d').match(/-?[0-9.]+/g) || []).map(Number); for (let i = 0; i + 3 < v.length; i += 4) ends.push([v[i] + m.e, v[i + 1] + m.f, v[i + 2] + m.e, v[i + 3] + m.f]); });
+    const dust = dots.filter(d => d.style.opacity === '0.8'), wide = {};
+    const stars = dust.map((d, i) => {
+      const [x, y] = at(d); let e = null, best = 2; for (const s of ends) { const far = Math.abs(s[2] - x) + Math.abs(s[3] - y); if (far < best) { best = far; e = s; } }
+      return e && { cx: e[0], cy: e[1], x, y, r: d.getBBox().width / 2, fill: getComputedStyle(d).fill, i };
+    }).filter(Boolean);
+    stars.forEach(s => { const key = s.cx.toFixed(0); wide[key] = Math.max(wide[key] || 0, Math.abs(s.x - s.cx)); });
+    stars.forEach(s => {  // each star circles the middle of its bar, never wider than the bar's own stars
+      const out = wide[s.cx.toFixed(0)], own = Math.abs(s.x - s.cx); s.R = Math.max(own, out * (.35 + .65 * ((s.i * 37 % 100) / 100))) || 1;
+      s.a = Math.acos(Math.max(-1, Math.min(1, (s.x - s.cx) / s.R))) * (s.i % 2 ? 1 : -1); s.v = .38 + (s.i * 13 % 10) / 60;
+    });
+    const tint = {}; trails.forEach(l => { const v = (l.getAttribute('d').match(/-?[0-9.]+/g) || []).map(Number); for (let i = 0; i + 3 < v.length; i += 4) tint[(v[i + 2] + m.e).toFixed(0) + ',' + (v[i + 3] + m.f).toFixed(0)] = l.style.stroke; });
+    stars.forEach(s => s.line = tint[s.x.toFixed(0) + ',' + s.y.toFixed(0)] || s.fill);
+    const runs = lines.filter(l => parseFloat(l.style.strokeWidth) === 1.6).map((l, i) => {
+      const len = l.getTotalLength(), pts = []; for (let n = 0; n <= 240; n++) { const q = l.getPointAtLength(len * n / 240); pts.push([q.x + m.e, q.y + m.f]); } return { pts, i };
+    });
+    if (!stars.length && !runs.length) return;
+    const hide = trails.map(l => l.closest('g.trace')).concat(dust.map(d => d.closest('g.trace'))); hide.forEach(g => { g.style.visibility = 'hidden'; g.dataset.owl = 1; });
+    const [pic, p, w, h] = layer(box, main, 'starmove'); scenes.add({ pic, p, w, h, stars, runs });
+  };
+  let last = 0, before = 0, slow = 0, thin = 1;
+  const draw = now => {
+    requestAnimationFrame(draw); const gap = now - before; before = now;
+    if (gap < 500) slow = Math.max(0, slow + (gap > 40 ? 1 : -1)); if (slow > 25 && thin < 4) { thin++; slow = 0; }  // a device that can't keep up gets fewer small stars
+    if (now - last < (innerWidth < 768 ? 30 : 14)) return; last = now;  // about 30 pictures a second on phones, 60 elsewhere
+    const t = now / 1000;
+    scenes.forEach(s => {
+      if (!s.pic.isConnected) return scenes.delete(s); if (!size(s.pic)) return;
+      const p = s.p; p.clearRect(0, 0, s.w, s.h); p.lineWidth = .7;
+      s.stars.forEach(o => { const a = o.a + t * o.v; o.nx = o.cx + o.R * Math.cos(a); o.near = (1 + Math.sin(a)) / 2; });
+      // drawing many stars in one go, by colour and nearness, keeps phones smooth
+      const lots = {}; s.stars.forEach((o, i) => { if (i % thin) return; const near = Math.min(3, Math.floor(o.near * 4)); if (thin > 1 || i % 2 || innerWidth >= 768) (lots['l' + near + o.line] ||= [near, o.line, 1, []])[3].push(o); (lots['s' + near + o.fill] ||= [near, o.fill, 0, []])[3].push(o); });
+      Object.values(lots).sort((a, b) => b[2] - a[2] || a[0] - b[0]).forEach(([near, paint, trail, these]) => {
+        p.beginPath();
+        if (trail) { p.globalAlpha = .14 + .1 * near; p.strokeStyle = paint; these.forEach(o => { p.moveTo(o.cx, o.cy); p.lineTo(o.nx, o.y); }); p.stroke(); }
+        else { p.globalAlpha = .4 + .2 * near; p.fillStyle = paint; these.forEach(o => { const r = o.r * (.75 + .5 * o.near); p.moveTo(o.nx + r, o.y); p.arc(o.nx, o.y, r, 0, 7); }); p.fill(); }
+      });
+      p.fillStyle = '#ffffff';
+      s.runs.forEach(l => { for (let n = 0; n < 4; n++) { const at = ((t * .07 + n / 4 + l.i * .11) % 1) * 240; for (let b = 0; b < 7; b++) { const i = Math.floor(at - b * 1.2); if (i < 0) break; p.globalAlpha = .95 * (1 - b / 7) * Math.min(1, (240 - at) / 12); dot(p, l.pts[i][0], l.pts[i][1], 2.1 - b * .22); } } });
+    });
+  };
+  requestAnimationFrame(draw);
+  window.nightOwlStars = setInterval(() => document.querySelectorAll('.js-plotly-plot .svg-container').forEach(box => {
+    const main = box.querySelector('.main-svg'), dots = main ? [...main.querySelectorAll('.scatterlayer path.point')] : [];
+    const seen = main ? main.getAttribute('width') + '|' + main.getAttribute('height') + dots.map(d => d.getAttribute('transform')).join() : '';
+    if (box.nightOwlSeen === seen) return;
+    box.nightOwlSeen = seen; box.querySelectorAll('.starlight,.starmove').forEach(s => s.remove()); box.querySelectorAll('[data-owl]').forEach(g => { g.style.visibility = ''; delete g.dataset.owl; });
+    if (dots.length) setUp(box, main, dots);
+  }), 400);
+}
 </script>"""
 
 
@@ -142,7 +194,7 @@ def constellation(fig):
     def add(tr, **k): new.add_trace(tr, **k)
     def star(x, y, col, size, **k):
         """A real data point: soft halo, coloured body, white core. Only the halo and core twinkle.
-        Opacities .91, .92 and .93 look alike; TWINKLE uses them to pick out three groups that twinkle in turn."""
+        Opacities .91, .92 and .93 look alike; TWINKLE uses them to pick out three groups that glow in turn (.8 marks the small stars)."""
         nonlocal twinkle; twinkle += 1; label = {n: k.pop(n) for n in ("text", "textposition", "textfont", "cliponaxis") if n in k}
         add(go.Scatter(x=x, y=y, mode="markers", marker=dict(size=size * 2.7, color=rgba(col, .3), line_width=0, opacity=.91 + twinkle % 3 / 100), hoverinfo="skip", showlegend=False))
         add(go.Scatter(**{**dict(x=x, y=y, mode="markers", marker=dict(size=size, color=col, line_width=0), showlegend=False), **k}))
@@ -167,14 +219,14 @@ def constellation(fig):
             hover = [f"{name + '<br>' if name else ''}{(xt + ': ') if xt else ''}{x}<br>{(yt + ': ') if yt else ''}{txt[n] if txt else f'{float(t.y[n]):,.2f}'}" for n, x in enumerate(t.x)]
             add(go.Bar(x=pos, y=[b - a for a, b in zip(lo, hi)], base=lo, width=w * .9, name=name, showlegend=bool(name) and len(bars) > 1, legendgroup=name, hovertext=hover, hovertemplate="%{hovertext}<extra></extra>",
                 marker=dict(color=[rgba(v, .16) for v in cols], line=dict(color=[rgba(v, .5) for v in cols], width=1), cornerradius=2)))
-            dust = [[], [], []]; tx, ty = {}, {}  # small stars crowd towards the end of the bar, on fine trails from its base
+            dust = []; tx, ty = {}, {}  # small stars crowd towards the end of the bar, on fine trails from its base
             for p, a, b, v in zip(pos, lo, hi, cols):
                 if floor is not None: a, b = max(a, floor), max(b, floor)
                 for n in range(max(9, round(300 / len(pos) / len(bars) ** .5)) if len(pos) < 10 else 12):
-                    y = a + (b - a) * rnd.random() ** .5 * .97; x = p + (rnd.random() - .5) * w * .8; dust[n % 3].append((x, y, v))
-                    if n % 2: tx.setdefault(v, []).extend((p, x, None)); ty.setdefault(v, []).extend((a, y, None))
-            for v in tx: add(go.Scatter(x=tx[v], y=ty[v], mode="lines", line=dict(color=rgba(v, .3), width=.6), hoverinfo="skip", showlegend=False))
-            for part, s in enumerate(dust): add(go.Scatter(x=[d[0] for d in s], y=[d[1] for d in s], mode="markers", marker=dict(size=[rnd.choice((2, 2.5, 3, 4)) for _ in s], color=[rnd.choice(("#ffffff", d[2], d[2])) for d in s], line_width=0, opacity=.91 + part / 100), hoverinfo="skip", showlegend=False))
+                    y = a + (b - a) * rnd.random() ** .5 * .97; x = p + (rnd.random() - .5) * w * .8; dust.append((x, y, v))
+                    tx.setdefault(v, []).extend((p, x, None)); ty.setdefault(v, []).extend((a, y, None))
+            for v in tx: add(go.Scatter(x=tx[v], y=ty[v], mode="lines", line=dict(color=rgba(v, .5), width=.6, simplify=False), hoverinfo="skip", showlegend=False))
+            add(go.Scatter(x=[d[0] for d in dust], y=[d[1] for d in dust], mode="markers", marker=dict(size=[rnd.choice((2, 2.5, 3, 4)) for _ in dust], color=[rnd.choice(("#ffffff", d[2], d[2])) for d in dust], line_width=0, opacity=.8), hoverinfo="skip", showlegend=False))
             cap.append((t, pos, hi, lo, cols, txt))
         for t, pos, hi, lo, cols, txt in cap:
             for v in dict.fromkeys(cols):
@@ -226,4 +278,4 @@ def do(title, why):
 
 def bars(rows):
     """Labelled bars: (label, value shown, share of full width 0-100, colour)."""
-    return "".join(f'<div class="bar"><p><span>{n}</span><span>{v}</span></p><i><u style="width:{w:.1f}%;--c:{k}"></u></i></div>' for n, v, w, k in rows)
+    return "".join(f'<div class="bar"><p><span>{n}</span><span>{v}</span></p><i><u style="width:{w:.1f}%;--c:{k}"><s></s></u></i></div>' for n, v, w, k in rows)

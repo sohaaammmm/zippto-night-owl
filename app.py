@@ -6,7 +6,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 import ui
-if not hasattr(ui, "TWINKLE"): importlib.reload(ui)  # Streamlit Cloud can keep an old ui.py in memory after an update
+if getattr(ui, "VERSION", 0) != 2: importlib.reload(ui)  # Streamlit Cloud can keep an old ui.py in memory after an update
 from ui import NIGHT, DAY, BAD, GOOD, GREY
 
 st.set_page_config("Zippto Night Owl", "🌙", layout="wide")
@@ -36,7 +36,7 @@ pct = lambda v, d=1: ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.{d}
 
 def show(fig, h=340):
     bars = any(t.type in ("bar", "waterfall") for t in fig.data); fig = ui.constellation(fig)
-    if bars: fig.layout.title.text += "<br><span style='font-size:11px;color:#9aa1ab'>The bright star marks the value. Small stars are decoration.</span>"
+    if bars: fig.layout.title.text += "<br><span style='font-size:11px;color:#9aa1ab'>Only the bright star marks the value.</span>"
     keys = any(t.showlegend is not False and t.name for t in fig.data)  # leave room for the legend under the title, so they never overlap on a phone
     fig.update_layout(margin=dict(l=16, r=18, t=108 if keys else 70 if bars else 54, b=14), height=h + 54, legend_title=None, legend=dict(orientation="h", y=1.02, x=0, xanchor="left", yanchor="bottom"), title=dict(font=dict(size=16, weight=400), x=.015, y=1, yref="container", yanchor="top", pad_t=26 if bars else 16), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "scrollZoom": False, "doubleClick": False})
@@ -300,7 +300,7 @@ def customers():
     a, b = st.columns(2)
     with a:
         k = pd.concat([g.assign(x="Night orders", l=g.orders_lift, lo=g.orders_lo, hi=g.orders_hi), g.assign(x="Night margin", l=g.margin_lift, lo=g.margin_lo, hi=g.margin_hi)])
-        fig = px.scatter(k, x="l", y="segment", color="x", error_x=k.hi - k.l, error_x_minus=k.l - k.lo, title="What free delivery did in each group", labels={"l": "Change per user, %", "segment": ""}, color_discrete_map={"Night orders": NIGHT, "Night margin": DAY})
+        fig = px.scatter(k, x="l", y="segment", color="x", error_x=k.hi - k.l, error_x_minus=k.l - k.lo, title="Free delivery by customer group", labels={"l": "Change per user, %", "segment": ""}, color_discrete_map={"Night orders": NIGHT, "Night margin": DAY})
         fig.update_traces(marker_size=11); fig.add_vline(0, line_color=GREY); show(fig, 300)
     with b:
         k = g.melt("segment", ["day_orders", "night_orders"]); k["variable"] = k.variable.map({"day_orders": "Day", "night_orders": "Night"})
