@@ -9,7 +9,7 @@ import ui
 from ui import NIGHT, DAY, BAD, GOOD, GREY
 
 st.set_page_config("Zippto Night Owl", "🌙", layout="wide")
-st.html(ui.CSS); st.logo(ui.LOGO, size="large")
+st.html(ui.CSS); st.html(ui.TWINKLE, unsafe_allow_javascript=True); st.logo(ui.LOGO, size="large")
 PAIR = {"Night": NIGHT, "Day": DAY}
 
 
@@ -34,9 +34,11 @@ pct = lambda v, d=1: ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.{d}
 
 
 def show(fig, h=340):
-    keys = len(fig.data) > 1 or any(t.showlegend for t in fig.data)  # leave room for the legend under the title, so they never overlap on a phone
-    fig.update_layout(margin=dict(l=16, r=18, t=92 if keys else 54, b=14), height=h + 38 * keys, legend_title=None, legend=dict(orientation="h", y=1.02, x=0, xanchor="left", yanchor="bottom"), title=dict(font=dict(size=16, weight=400), x=.015, y=1, yref="container", yanchor="top", pad_t=16), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    bars = any(t.type in ("bar", "waterfall") for t in fig.data); fig = ui.constellation(fig)
+    if bars: fig.layout.title.text += "<br><span style='font-size:11px;color:#9aa1ab'>The bright star marks the value. Small stars are decoration.</span>"
+    keys = any(t.showlegend is not False and t.name for t in fig.data)  # leave room for the legend under the title, so they never overlap on a phone
+    fig.update_layout(margin=dict(l=16, r=18, t=108 if keys else 70 if bars else 54, b=14), height=h + 54, legend_title=None, legend=dict(orientation="h", y=1.02, x=0, xanchor="left", yanchor="bottom"), title=dict(font=dict(size=16, weight=400), x=.015, y=1, yref="container", yanchor="top", pad_t=26 if bars else 16), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "scrollZoom": False, "doubleClick": False})
 
 
 def table(df, **cfg):

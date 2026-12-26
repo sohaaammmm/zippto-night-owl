@@ -1,6 +1,7 @@
 """Look and feel for the dashboard: colours, page styles and the small SVG drawings. No numbers are decided here."""
-import base64, functools, io, math
+import base64, functools, io, math, random, textwrap
 
+import plotly.graph_objects as go
 from PIL import Image, ImageDraw
 
 NIGHT, DAY, BAD, GOOD, GREY = "#2fc8d6", "#cfdc4e", "#f0623f", "#2fc8d6", "#6b727c"
@@ -15,7 +16,8 @@ CSS = f"""<style>
 [data-testid=stMetric]{{border:1px solid {LINE};border-radius:2px;background:{PANEL};padding:14px 16px}}
 [data-testid=stMetricLabel] p,.lab{{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:{MUTED}}}
 [data-testid=stMetricLabel] *,[data-testid=stMetricValue] *{{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}}
-[data-testid=stPlotlyChart]{{border:1px solid {LINE};border-radius:2px;background:{PANEL}}}
+[data-testid=stPlotlyChart]{{border:1px solid {LINE};border-radius:2px;background:radial-gradient(120% 70% at 50% 108%,rgba(29,127,137,.34),transparent 70%),{PANEL}}}
+.stElementContainer:has(.stHtml script){{position:absolute}}[data-testid=stPlotlyChart],[data-testid=stPlotlyChart] *{{scrollbar-width:none}}.starlight{{position:absolute;left:0;top:0;pointer-events:none;will-change:opacity;animation:startwinkle 1.7s ease-in-out infinite alternate}}.starlight.s2{{animation-duration:2.3s;animation-delay:-1.1s}}.starlight.s3{{animation-duration:3.1s;animation-delay:-2s}}@keyframes startwinkle{{from{{opacity:0}}to{{opacity:1}}}}
 [data-testid=stTable] thead th{{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:400;color:{MUTED}}}
 [data-testid=stAlertContainer]{{background:{PANEL};border:1px solid {LINE};border-left:2px solid {DAY};color:#e6e9ed}}
 .no{{color:#e6e9ed;font-size:15px;line-height:1.5}}.no *{{box-sizing:border-box}}
@@ -42,7 +44,7 @@ CSS = f"""<style>
 .glance span{{display:block;color:{MUTED};font-size:13px}}.glance b{{display:block;font-size:17px;font-weight:500;line-height:1.35;margin-top:2px}}
 .qh{{font-size:22px;font-weight:300;line-height:1.3;margin:0 0 2px}}.ans{{font-size:15px;margin:0 0 14px;color:#c9ced5}}.ans b{{font-weight:500;color:#e6e9ed}}
 .do{{border-left:2px solid {DAY};background:#22260f;padding:11px 16px;font-size:15px;line-height:1.5}}.do b{{display:block;font-weight:500;color:#e3ee7d}}
-.bar{{margin:0 0 12px;font-size:14px}}.bar p{{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px}}.bar p span:last-child{{white-space:nowrap}}.bar i{{display:block;height:10px;background:#22252a}}.bar i u{{display:block;height:100%}}
+.bar{{margin:0 0 12px;font-size:14px}}.bar p{{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px}}.bar p span:last-child{{white-space:nowrap}}.bar i{{display:block;height:8px;background:#1b1e22;border-radius:4px;margin-right:6px}}.bar i u{{display:block;height:100%;position:relative;border-radius:4px;background:radial-gradient(circle at 5px 3px,#fff 0 .8px,transparent 1.3px) 0 0/37px 8px,radial-gradient(circle at 12px 5px,rgba(255,255,255,.75) 0 .7px,transparent 1.2px) 0 0/23px 8px,linear-gradient(90deg,transparent,var(--c))}}.bar u::after{{content:'';position:absolute;right:-6px;top:-2px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff 0 22%,var(--c) 40%);box-shadow:0 0 12px 3px var(--c);animation:glow 3s ease-in-out infinite alternate}}@keyframes glow{{from{{opacity:.6}}to{{opacity:1}}}}
 .three{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}}.three p{{margin:6px 0 2px}}.pan.pick{{border-color:{DAY}}}
 .chk{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}}.chk .pan{{margin:0;padding:12px 14px;display:grid;grid-template-columns:62px 1fr;gap:0 12px;align-items:center}}.chk .act{{grid-row:span 2;text-align:center;padding:3px 0}}.chk b{{font-weight:500}}.act.pass{{color:{NIGHT};border-color:#1d7f89}}.act.watch{{color:#e3ee7d;border-color:{DAY}}}
 .card{{display:flex;flex-direction:column;gap:14px}}.card .qh{{font-size:20px}}
@@ -57,7 +59,7 @@ CSS = f"""<style>
 @keyframes twinkle{{from{{opacity:.05}}to{{opacity:1}}}}
 @keyframes breathe{{from{{opacity:.45;transform:scale(.8)}}to{{opacity:1;transform:scale(1.15)}}}}
 @keyframes pulse{{0%{{transform:scale(.05);opacity:.7}}100%{{transform:scale(1);opacity:0}}}}
-@media(prefers-reduced-motion:reduce){{.orb *{{animation:none!important}}}}
+@media(prefers-reduced-motion:reduce){{.orb *,.starlight,.bar u::after{{animation:none!important}}}}
 </style>"""
 
 
@@ -105,6 +107,101 @@ def burst(nights, need, label, px=640):
     return f'<div class="orb"><b></b>{"".join(halves)}<div class="spin back">{layer(px, ring)}</div><i></i><i></i></div>'
 
 
+# Brightens the stars in every chart. Fading a chart's own dots makes the browser redraw the whole chart (about 2 frames a
+# second), so this puts copies of them on three layers above it and only the layers fade. Without it, charts still show in full.
+TWINKLE = """<script>
+if (!window.nightOwlStars) window.nightOwlStars = setInterval(() => document.querySelectorAll('.js-plotly-plot .svg-container').forEach(box => {
+  const main = box.querySelector('.main-svg'), dots = main ? [...main.querySelectorAll('.scatterlayer path.point')] : [];
+  const seen = main ? main.getAttribute('width') + '|' + main.getAttribute('height') + dots.map(d => d.getAttribute('transform')).join() : '';
+  if (box.nightOwlSeen === seen) return;
+  box.nightOwlSeen = seen; box.querySelectorAll('.starlight').forEach(s => s.remove());
+  [1, 2, 3].forEach(n => {
+    const mine = dots.filter(d => d.style.opacity === '0.9' + n); if (!mine.length) return;
+    const pic = document.createElement('canvas'), p = pic.getContext('2d'), k = window.devicePixelRatio || 1, w = main.clientWidth, h = main.clientHeight, m = mine[0].parentNode.getCTM();
+    pic.className = 'starlight s' + n; pic.width = w * k; pic.height = h * k; pic.style.width = w + 'px'; pic.style.height = h + 'px'; pic.setAttribute('aria-hidden', 'true');
+    mine.forEach(d => {
+      const at = d.transform.baseVal.consolidate().matrix, r = d.getBBox().width / 2, look = getComputedStyle(d);
+      p.setTransform(k, 0, 0, k, 0, 0); p.globalAlpha = look.fillOpacity; p.fillStyle = p.shadowColor = look.fill; p.shadowBlur = 7 * k;
+      p.beginPath(); p.arc(at.e + m.e, at.f + m.f, r, 0, 7); p.fill();
+    });
+    box.appendChild(pic);
+  });
+}), 400);
+</script>"""
+
+
+def rgba(c, a):
+    return f"rgba({int(c[1:3], 16)},{int(c[3:5], 16)},{int(c[5:7], 16)},{a})"
+
+
+def constellation(fig):
+    """Redraw a chart in the style of the Decision page circle. Values never change: a bar still ends, and a point still
+    sits, exactly where the data puts it. The small stars inside a bar are decoration, and the chart says so."""
+    glow = lambda v: "#aab2bd" if v == GREY else v  # plain grey is too dim for a star
+    rnd, new = random.Random(7), go.Figure(layout=fig.layout); bars = [t for t in fig.data if t.type in ("bar", "waterfall")]; twinkle = 0
+    def add(tr, **k): new.add_trace(tr, **k)
+    def star(x, y, col, size, **k):
+        """A real data point: soft halo, coloured body, white core. Only the halo and core twinkle.
+        Opacities .91, .92 and .93 look alike; TWINKLE uses them to pick out three groups that twinkle in turn."""
+        nonlocal twinkle; twinkle += 1; label = {n: k.pop(n) for n in ("text", "textposition", "textfont", "cliponaxis") if n in k}
+        add(go.Scatter(x=x, y=y, mode="markers", marker=dict(size=size * 2.7, color=rgba(col, .3), line_width=0, opacity=.91 + twinkle % 3 / 100), hoverinfo="skip", showlegend=False))
+        add(go.Scatter(**{**dict(x=x, y=y, mode="markers", marker=dict(size=size, color=col, line_width=0), showlegend=False), **k}))
+        add(go.Scatter(x=x, y=y, mode="markers", marker=dict(size=size * .45, color="#fff", line_width=0, opacity=.91 + (twinkle + 1) % 3 / 100), hoverinfo="skip", showlegend=False))
+        if label: add(go.Scatter(x=x, y=y, mode="markers+text", marker=dict(size=size * 2.4, color="rgba(0,0,0,0)"), hoverinfo="skip", showlegend=False, **label))  # an invisible, wider point keeps the number clear of the glow
+
+    if bars:
+        xs = list(dict.fromkeys(x for t in bars for x in t.x)); words = isinstance(xs[0], str); at = {x: i for i, x in enumerate(xs)} if words else {x: x for x in xs}
+        side = fig.layout.barmode == "group"; k = len(bars) if side else 1; w = .8 / k; tops = {}; lim = fig.layout.yaxis.range; floor = lim[0] if lim else None
+        xt, yt = fig.layout.xaxis.title.text, fig.layout.yaxis.title.text; cap = []
+        for i, t in enumerate(bars):
+            col = glow(t.marker.color) if t.type == "bar" else None; pos = [at[x] + (i - (k - 1) / 2) * w if side else at[x] for x in t.x]; lo, hi, cols, run = [], [], [], 0
+            for n, (x, y) in enumerate(zip(t.x, t.y)):
+                y = float(y)
+                if t.type == "waterfall":
+                    m = t.measure[n]; a, b = (run, run + y) if m == "relative" else (0, y if m == "absolute" else run); run = b
+                    cols.append((t.totals.marker.color if m != "relative" else (t.increasing if y >= 0 else t.decreasing).marker.color) or NIGHT); cols[-1] = glow(cols[-1])
+                else:
+                    a = 0 if side else tops.get((x, y < 0), 0); b = a + y; tops[(x, y < 0)] = b; cols.append(col)
+                lo.append(a); hi.append(b)
+            name = t.name or ""; txt = list(t.text) if t.text is not None else None
+            hover = [f"{name + '<br>' if name else ''}{(xt + ': ') if xt else ''}{x}<br>{(yt + ': ') if yt else ''}{txt[n] if txt else f'{float(t.y[n]):,.2f}'}" for n, x in enumerate(t.x)]
+            add(go.Bar(x=pos, y=[b - a for a, b in zip(lo, hi)], base=lo, width=w * .9, name=name, showlegend=bool(name) and len(bars) > 1, legendgroup=name, hovertext=hover, hovertemplate="%{hovertext}<extra></extra>",
+                marker=dict(color=[rgba(v, .16) for v in cols], line=dict(color=[rgba(v, .5) for v in cols], width=1), cornerradius=2)))
+            dust = [[], [], []]; tx, ty = {}, {}  # small stars crowd towards the end of the bar, on fine trails from its base
+            for p, a, b, v in zip(pos, lo, hi, cols):
+                if floor is not None: a, b = max(a, floor), max(b, floor)
+                for n in range(max(9, round(300 / len(pos) / len(bars) ** .5)) if len(pos) < 10 else 12):
+                    y = a + (b - a) * rnd.random() ** .5 * .97; x = p + (rnd.random() - .5) * w * .8; dust[n % 3].append((x, y, v))
+                    if n % 2: tx.setdefault(v, []).extend((p, x, None)); ty.setdefault(v, []).extend((a, y, None))
+            for v in tx: add(go.Scatter(x=tx[v], y=ty[v], mode="lines", line=dict(color=rgba(v, .3), width=.6), hoverinfo="skip", showlegend=False))
+            for part, s in enumerate(dust): add(go.Scatter(x=[d[0] for d in s], y=[d[1] for d in s], mode="markers", marker=dict(size=[rnd.choice((2, 2.5, 3, 4)) for _ in s], color=[rnd.choice(("#ffffff", d[2], d[2])) for d in s], line_width=0, opacity=.91 + part / 100), hoverinfo="skip", showlegend=False))
+            cap.append((t, pos, hi, lo, cols, txt))
+        for t, pos, hi, lo, cols, txt in cap:
+            for v in dict.fromkeys(cols):
+                g = [n for n, u in enumerate(cols) if u == v]; pick = lambda s: [s[n] for n in g]; more = {}
+                if txt: more = dict(text=pick(txt), textposition=["top center" if hi[n] >= lo[n] else "bottom center" for n in g], textfont=dict(color="#e6e9ed", size=10 if t.type == "waterfall" else 12), cliponaxis=False)
+                if t.type == "bar" and t.error_y.array is not None: more["error_y"] = dict(array=pick(list(t.error_y.array)), arrayminus=pick(list(t.error_y.arrayminus)), color="#c9ced5", thickness=1, width=4)
+                star(pick(pos), pick(hi), v, 6 if side or len(pos) < 10 else 5, hoverinfo="skip", **more)
+        if words: new.update_xaxes(type="linear", tickmode="array", tickvals=list(range(len(xs))), ticktext=["<br>".join(textwrap.wrap(x, 13)) for x in xs], range=[-.55, len(xs) - .45], showgrid=False)
+        if any(c[5] for c in cap) and not lim:
+            top, low = max(0, *(max(c[2] + c[3]) for c in cap)), min(0, *(min(c[2] + c[3]) for c in cap)); new.update_yaxes(range=[low - (top - low) * .14 if low < 0 else 0, top + (top - low) * .16])
+        new.update_layout(barmode="overlay")
+    for t in fig.data:
+        if t.type != "scatter": continue
+        col = t.line.color if "lines" in (t.mode or "lines") else t.marker.color; col = glow(col) if col else col
+        if t.fill or t.line.width == 0: add(t); continue
+        if "lines" in (t.mode or "lines"):
+            add(go.Scatter(x=t.x, y=t.y, mode="lines", line=dict(color=rgba(col, .14), width=10), hoverinfo="skip", showlegend=False)); body = go.Scatter(t); body.mode = "lines"; body.line.width = 1.6; body.line.color = col
+            body.hovertemplate = t.hovertemplate; add(body)
+            if len(t.x) > 1 and len(set(t.y)) > 1: star(t.x, t.y, col, 7 if len(t.x) < 30 else 4, hoverinfo="skip")
+        else:
+            err = t.error_x.to_plotly_json() if t.error_x.array is not None else {}
+            star(t.x, t.y, col, 7, name=t.name, showlegend=True, hovertemplate=t.hovertemplate, error_x={**err, "color": rgba(col, .8), "thickness": 1.4, "width": 5} if err else None)
+    # A finger dragged across a chart used to zoom it on phones, which hid the real values.
+    new.update_xaxes(fixedrange=True, gridcolor="rgba(154,161,171,.10)", zerolinecolor="#3a3e44"); new.update_yaxes(fixedrange=True, gridcolor="rgba(154,161,171,.10)", zerolinecolor="#3a3e44")
+    return new.update_layout(dragmode=False, hoverlabel=dict(bgcolor="#17191c", bordercolor=LINE, font_color="#e6e9ed"), legend_itemclick=False, legend_itemdoubleclick=False)
+
+
 def dial(p):
     """Ring of 28 ticks, filled up to p percent."""
     t = "".join(f'<line x1="24" y1="3" x2="24" y2="8" stroke="{(NIGHT if p >= 75 else BAD) if i < round(p / 100 * 28) else "#3a3e44"}" stroke-width="1.7" transform="rotate({i * 360 / 28:.1f} 24 24)"/>' for i in range(28))
@@ -117,7 +214,8 @@ def steps(weeks, vals):
     d = f"M0 {Y(vals[0]):.1f}" + "".join(f"V{Y(v):.1f}H{(i + 1) * w:.1f}" for i, v in enumerate(vals)); x, y = (b + .5) * w, Y(vals[b])
     grid = "".join(f'<line x1="{i * w:.1f}" x2="{i * w:.1f}" y1="6" y2="106" stroke="#202327"/>' for i in range(len(vals) + 1)) + f'<line x1="0" x2="{W}" y1="{Y(0):.1f}" y2="{Y(0):.1f}" stroke="#3a3e44"/>'
     lab = "".join(f'<text x="{(i + .5) * w:.1f}" y="124" text-anchor="middle" font-size="11.5" font-family="JetBrains Mono,monospace" fill="{DAY if i == b else MUTED}">{k:02d}</text>' for i, k in enumerate(weeks))
-    return img(f'<svg viewBox="0 0 {W} {H}">{grid}<path d="{d}" fill="none" stroke="#c9ced5" stroke-width="1.4"/>'
+    stars = "".join(f'<circle cx="{(i + .5) * w:.1f}" cy="{Y(v):.1f}" r="6" fill="{NIGHT}" fill-opacity=".25"/><circle cx="{(i + .5) * w:.1f}" cy="{Y(v):.1f}" r="2.4" fill="#d9fbff"/>' for i, v in enumerate(vals) if i != b)
+    return img(f'<svg viewBox="0 0 {W} {H}">{grid}<path d="{d}" fill="none" stroke="{NIGHT}" stroke-opacity=".18" stroke-width="6"/><path d="{d}" fill="none" stroke="#c9ced5" stroke-width="1.2"/>{stars}'
             f'<line x1="{x}" x2="{x}" y1="{y}" y2="106" stroke="{DAY}"/><rect x="{x - 3}" y="{y - 3}" width="6" height="6" fill="{DAY}"/><text x="{x + 24}" y="{y - 5}" font-size="12" font-family="Inter,Segoe UI,Arial,sans-serif" fill="{DAY}">+{vals[b]:.0f}%</text>{lab}</svg>', "Extra night orders from free delivery: " + ", ".join(f"week {k} {v:.0f}%" for k, v in zip(weeks, vals)))
 
 
@@ -128,4 +226,4 @@ def do(title, why):
 
 def bars(rows):
     """Labelled bars: (label, value shown, share of full width 0-100, colour)."""
-    return "".join(f'<div class="bar"><p><span>{n}</span><span>{v}</span></p><i><u style="width:{w:.1f}%;background:{k}"></u></i></div>' for n, v, w, k in rows)
+    return "".join(f'<div class="bar"><p><span>{n}</span><span>{v}</span></p><i><u style="width:{w:.1f}%;--c:{k}"></u></i></div>' for n, v, w, k in rows)
