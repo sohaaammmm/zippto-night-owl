@@ -273,7 +273,7 @@ def planner():
         v = o * per - n * 56 * store; tot += v; need = store / per if per > 0 else None
         res.append(dict(City=city, Result=lakh(v) if n else "Paused", Orders=f"{o / 56 / n:.1f}" if n else "–", Need=f"{need:.1f}" if need else "Never", Verdict="Paused" if not n else "Makes money" if v > 0 else "Loses money"))
     x, y = st.columns([1, 2], gap="medium")
-    x.metric("Night result over 8 weeks", lakh(tot), f"{lakh(tot - R['policy']['actual'])} against today")
+    x.metric("Night result over 8 weeks", lakh(tot), f"{lakh(tot - R['policy']['actual'])} against today".replace("−", "-"))
     with y: table(pd.DataFrame(res), Result="8-week result", Orders="Orders per store a night", Need="Needed to break even")
     st.html(ui.do("worth a pilot" if tot > 0 else "don't run this plan as it stands", ("If these assumptions hold, it makes money and beats closing nights completely." if tot > 0 else "Closing nights completely would cost less.") + (" But it needs more orders per store than any store has handled in one night so far (66)." if any(r["Orders"] != "–" and float(r["Orders"]) > 66 for r in res) else "")))
     st.caption("A simulation, not a measured result. Packaging stays at ₹7 an order, basket size stays the same, and refunds are left out.")
@@ -350,7 +350,7 @@ def weekly():
     a, b = st.columns(2); wk = a.selectbox("Week", list(w.index)[:0:-1], format_func=lambda i: f"Week {i}"); old = b.selectbox("Compare with", [i for i in w.index if i != wk], index=[i for i in w.index if i != wk].index(wk - 1), format_func=lambda i: f"Week {i}")
     x, y = w.loc[wk], w.loc[old]; dates = q("SELECT min(order_date) a, max(order_date) b FROM orders WHERE week_no=?", [int(wk)]).iloc[0]; span = f"{dates.a:%d %b} to {dates.b:%d %b %Y}"
     items = [("Night orders", f"{x.n:,.0f}", f"{x.n - y.n:+,.0f}", "normal"), ("Night result", lakh(x.total), lakh(x.total - y.total), "normal"), ("Margin per order", rs(x.m, 2), rs(x.m - y.m, 2), "normal"), ("On time", f"{x.ot:.1f}%", f"{x.ot - y.ot:+.1f} points", "normal"), ("Refund rate", f"{x.rf:.2f}%", f"{x.rf - y.rf:+.2f} points", "inverse"), ("Free delivery lift", f"{x.lift_pct:.0f}%", f"{x.lift_pct - y.lift_pct:+.0f} points", "off")]
-    for box, (l, v, d, c) in zip(st.columns(6), items): box.metric(l, v, d, delta_color=c)
+    for box, (l, v, d, c) in zip(st.columns(6), items): box.metric(l, v, d.replace("−", "-"), delta_color=c)  # Streamlit only reads "-" as a fall
     chg = 100 * (x.n / y.n - 1); big = abs(x.n - y.n) > 1.96 * (x.n + y.n) ** .5
     found = [f"Nights lost {lakh(-x.total)} in week {wk}, {'more' if x.total < y.total else 'less'} than in week {old} ({lakh(-y.total)}).", f"Night orders {'rose' if chg > 0 else 'fell'} {abs(chg):.1f}% against week {old}. " + ("That is more than normal week-to-week variation." if big else "That is within normal week-to-week variation."),
         f"Free delivery's lift was {x.lift_pct:.0f}%, against {X['break_even_lift_pct']:.0f}% needed to pay for itself. " + ("It is clearly above zero." if x.lift_lo > 0 else "It could be zero."), f"Stores averaged {x.n / 16 / 7:.0f} orders a night and need {R['policy']['breakeven_now']:.0f} to break even today."]
