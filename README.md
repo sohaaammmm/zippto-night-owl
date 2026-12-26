@@ -24,12 +24,12 @@ Are midnight-to-4 AM grocery orders making or losing money? India AI Open Round 
 | Data quality | Section 1 | Data quality |
 | Unit economics | Section 2 | Unit economics |
 | 12 questions | Section 3, with the SQL in the appendix and `outputs/answers.md` | 12 answers |
-| Experiment | Section 4 | Experiment |
-| Dashboard | | Explore |
+| Experiment | Section 4 | Experiment, with validity checks and a scorecard |
+| Dashboard | | Explore, Simulator, Weekly report |
 | CFO memo | Page 8 and `docs/cfo_memo.pdf` | Decision |
 | AI judgment | Section 7 | |
 | Android app, with screenshots | Section 8 | |
-| Bonus | Section 6 | Habit and forecast, Planner, Ask the data |
+| Bonus | Section 6 | Customers (groups, habits, value), Cities and hours, Weekly report (alerts, forecast), Simulator, Ask the data |
 
 ## Run it
 
@@ -41,6 +41,7 @@ Unzip the contest dataset into `data/raw/`, then from the repo root:
     python src/experiment.py   # experiment, habit effect, scenarios, forecast
     python src/verify.py       # recompute the 12 answers in pandas and compare
     python src/deeper.py       # sensitivity, city-level experiment, revenue, retention
+    python src/insights.py     # customer groups, unusual days, simulator inputs
     python src/report.py       # PDFs
 
 The dashboard needs only `data/processed/orders.parquet` and `outputs/`, both committed.

@@ -42,6 +42,7 @@ CSS = f"""<style>
 .do{{border-left:2px solid {DAY};background:#22260f;padding:11px 16px;font-size:15px;line-height:1.5}}.do b{{display:block;font-weight:500;color:#e3ee7d}}
 .bar{{margin:0 0 12px;font-size:14px}}.bar p{{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px}}.bar p span:last-child{{white-space:nowrap}}.bar i{{display:block;height:10px;background:#22252a}}.bar i u{{display:block;height:100%}}
 .three{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}}.three p{{margin:6px 0 2px}}.pan.pick{{border-color:{DAY}}}
+.chk{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}}.chk .pan{{margin:0;padding:12px 14px;display:grid;grid-template-columns:62px 1fr;gap:0 12px;align-items:center}}.chk .act{{grid-row:span 2;text-align:center;padding:3px 0}}.chk b{{font-weight:500}}.act.pass{{color:{NIGHT};border-color:#1d7f89}}.act.watch{{color:#e3ee7d;border-color:{DAY}}}
 .card{{display:flex;flex-direction:column;gap:14px}}.card .qh{{font-size:20px}}
 @media(max-width:1000px){{.glance{{grid-template-columns:1fr}}.glance>div{{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 16px}}.glance>div+div{{border-left:0;border-top:1px solid {LINE}}}.glance b{{font-size:15px;text-align:right;margin:0}}}}
 @media(max-width:700px){{.hero{{grid-template-columns:1fr;padding:38px 18px 16px}}.hero .orb{{max-width:260px;margin:auto}}.foot{{padding:11px 18px}}.half{{grid-template-columns:104px 1fr}}.big{{font-size:36px}}}}
